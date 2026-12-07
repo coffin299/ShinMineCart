@@ -60,6 +60,7 @@ public final class ShinMineCartGameTests {
         helper.getLevel().addFreshEntity(cart);
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         helper.assertTrue(player.startRiding(cart), "player could not ride");
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.AUTO);
         helper.runAfterDelay(2, () -> helper.assertTrue(
                 RailPathAnalyzer.findRail(helper.getLevel(), cart.position()).isPresent(),
                 "no rail at spawn pos=" + cart.position() + " block=" + helper.getLevel().getBlockState(cart.blockPosition())
@@ -133,6 +134,7 @@ public final class ShinMineCartGameTests {
         helper.getLevel().addFreshEntity(cart);
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         helper.assertTrue(player.startRiding(cart), "player could not ride");
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.AUTO);
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(cart.driveSpeed() > 4.0D, "cart did not reach brake start speed");
             cart.setEmergencyBrakeHeld(true);

@@ -116,8 +116,8 @@ public final class CartPhysicsEngine {
 
         if (!cart.isVehicle()) {
             cart.setCoastTicks(cart.coastTicks() + 1);
-            // 空車に戻ったら次回乗車用に自動へ戻す
-            cart.setDriveMode(DriveMode.AUTO);
+            // 空車に戻ったら次回乗車用に手動へ戻す
+            cart.setDriveMode(DriveMode.MANUAL);
             cart.setMasconNotch(0);
             cart.setEmergencyBrake(false);
         } else {

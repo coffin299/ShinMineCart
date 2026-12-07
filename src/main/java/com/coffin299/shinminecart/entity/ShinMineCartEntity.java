@@ -21,6 +21,7 @@ import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -50,7 +51,14 @@ public class ShinMineCartEntity extends AbstractMinecart {
     private DriveState driveState = DriveState.STOPPED;
     private boolean railConnected;
     private boolean cruising;
-    private DriveMode driveMode = DriveMode.AUTO;
+    private DriveMode driveMode = DriveMode.MANUAL;
+    // クライアント補間用。サーバー座標を権威として追従する
+    private double clientLerpX;
+    private double clientLerpY;
+    private double clientLerpZ;
+    private float clientLerpYRot;
+    private float clientLerpXRot;
+    private int clientLerpSteps;
     private int masconNotch;
     private boolean emergencyBrake;
     private Vec3 heading = new Vec3(0.0D, 0.0D, 1.0D);
@@ -73,13 +81,19 @@ public class ShinMineCartEntity extends AbstractMinecart {
         builder.define(DATA_STATE, DriveState.STOPPED.ordinal());
         builder.define(DATA_RAIL, false);
         builder.define(DATA_CRUISE, false);
-        builder.define(DATA_MODE, DriveMode.AUTO.ordinal());
+        builder.define(DATA_MODE, DriveMode.MANUAL.ordinal());
         builder.define(DATA_NOTCH, 0);
         builder.define(DATA_EMERGENCY, false);
     }
 
     @Override
     public void tick() {
+        // 描画補間の起点を現在座標へ進める
+        this.xo = this.getX();
+        this.yo = this.getY();
+        this.zo = this.getZ();
+        this.yRotO = this.getYRot();
+        this.xRotO = this.getXRot();
         // VehicleEntity の被弾表示だけ進め、バニラのレール移動は呼ばない
         if (this.getHurtTime() > 0) {
             this.setHurtTime(this.getHurtTime() - 1);
@@ -89,10 +103,53 @@ public class ShinMineCartEntity extends AbstractMinecart {
         }
         this.baseTick();
         if (this.level().isClientSide) {
-            // 位置補間はトラッカーの lerpTo に任せ、独自物理は走らせない
+            // バニラ tick を呼ばないので、ここでサーバー座標へ補間する
+            this.tickClientInterpolation();
             return;
         }
         CartPhysicsEngine.serverTick(this);
+        // トラッカーへ毎 tick 位置更新を強制する
+        this.hasImpulse = true;
+    }
+
+    /**
+     * 乗車クライアントでもサーバー位置を無視しない。
+     */
+    @Override
+    public boolean isControlledByLocalInstance() {
+        return false;
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        super.lerpTo(x, y, z, yRot, xRot, steps);
+        this.clientLerpX = x;
+        this.clientLerpY = y;
+        this.clientLerpZ = z;
+        this.clientLerpYRot = yRot;
+        this.clientLerpXRot = xRot;
+        // 高速時は遅れを減らすため短い補間にする
+        this.clientLerpSteps = Math.max(1, Math.min(steps, 2));
+    }
+
+    /**
+     * 受信したサーバー座標へ近づける。
+     */
+    private void tickClientInterpolation() {
+        if (this.clientLerpSteps <= 0) {
+            // 未受信なら前回座標を維持する
+            return;
+        }
+        // 残りステップで目標座標へ等分する
+        double nextX = this.getX() + (this.clientLerpX - this.getX()) / this.clientLerpSteps;
+        double nextY = this.getY() + (this.clientLerpY - this.getY()) / this.clientLerpSteps;
+        double nextZ = this.getZ() + (this.clientLerpZ - this.getZ()) / this.clientLerpSteps;
+        float yawDelta = Mth.wrapDegrees(this.clientLerpYRot - this.getYRot());
+        float nextYaw = this.getYRot() + yawDelta / this.clientLerpSteps;
+        float nextPitch = this.getXRot() + (this.clientLerpXRot - this.getXRot()) / this.clientLerpSteps;
+        this.setPos(nextX, nextY, nextZ);
+        this.setRot(nextYaw, nextPitch);
+        this.clientLerpSteps--;
     }
 
     /**
@@ -316,6 +373,9 @@ public class ShinMineCartEntity extends AbstractMinecart {
 
     public void setHeading(Vec3 heading) {
         this.heading = heading.lengthSqr() < 1.0E-6D ? this.heading : heading.normalize();
+        // 進行方向を見た目の向きへ反映する
+        float yaw = (float) (Mth.atan2(-this.heading.x, this.heading.z) * Mth.RAD_TO_DEG);
+        this.setYRot(yaw);
     }
 
     public int coastTicks() {

@@ -10,7 +10,7 @@ public enum DriveMode {
     public static DriveMode byId(int id) {
         DriveMode[] values = values();
         if (id < 0 || id >= values.length) {
-            return AUTO;
+            return MANUAL;
         }
         return values[id];
     }
