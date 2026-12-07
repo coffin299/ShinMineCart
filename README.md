@@ -22,8 +22,11 @@ Dedicated Server では同じ JAR を `mods` に置き、サーバーを起動�
 
 - 乗車: トロッコを右クリック
 - 降車: スニーク
-- W/S による加減速はありません
-- 乗車中は自動加速し、最高速到達後は巡航します
+- 乗車直後は自動巡航です。乗車中に Ctrl で自動巡航と手動を切り替えます
+- 自動巡航: 乗車中は自動加速し、最高速到達後は巡航します
+- 手動: 左側にマスコン GUI が出ます。W で +8 blocks/s、S で -8 blocks/s の段操作です
+- Ctrl は操作設定の ShinMineCart から変更できます
+- 乗車中にスペースを押している間は緊急停止し、急減速します
 - 降車後は短い惰性のあと減速して停止します
 
 ## 設定
@@ -43,6 +46,7 @@ Dedicated Server ではサーバー設定が権威です。
 | acceleration | 8.0 | 加速度 (blocks/s²) |
 | emptyCartDeceleration | 4.0 | 空車減速度 (blocks/s²) |
 | occupiedOnly | true | 乗車中のみ自動加速 |
+| emergencyDeceleration | 64.0 | 緊急停止の減速度 (blocks/s²) |
 | substepDistance | 0.25 | 高速移動のサブステップ距離 |
 | maxSubsteps | 64 | 1 tick あたりの最大サブステップ |
 | collisionDetection | true | 掃引衝突判定 |

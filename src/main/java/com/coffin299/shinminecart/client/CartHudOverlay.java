@@ -5,6 +5,7 @@ import com.coffin299.shinminecart.config.ServerConfig;
 import com.coffin299.shinminecart.entity.ShinMineCartEntity;
 import com.coffin299.shinminecart.network.CartStatusPayload;
 import com.coffin299.shinminecart.network.ClientCartStatus;
+import com.coffin299.shinminecart.physics.DriveMode;
 import com.coffin299.shinminecart.physics.DriveState;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -40,12 +41,14 @@ public final class CartHudOverlay {
         boolean rail = payload != null ? payload.railConnected() : cart.railConnected();
         DriveState state = payload != null ? DriveState.byId(payload.state()) : cart.driveState();
         float accel = payload != null ? payload.acceleration() : (float) cart.driveAcceleration();
+        DriveMode mode = payload != null ? DriveMode.byId(payload.driveMode()) : cart.driveMode();
+        boolean emergency = payload != null ? payload.emergencyBrake() : cart.emergencyBrake();
 
         float scale = ClientConfig.CONFIG.hudScale.get().floatValue();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         int boxWidth = 150;
-        int boxHeight = 78;
+        int boxHeight = 102;
         int x = switch (ClientConfig.CONFIG.hudPosition.get()) {
             case BOTTOM_RIGHT, TOP_RIGHT -> width - (int) (boxWidth * scale) - 8;
             case BOTTOM_LEFT, TOP_LEFT -> 8;
@@ -66,6 +69,11 @@ public final class CartHudOverlay {
         graphics.drawString(font, Component.translatable("hud.shinminecart.max_speed", formatSpeed(maxSpeed)), 6, line, 0xFFFFFF, false);
         line += 12;
         graphics.drawString(font, Component.translatable(
+                "hud.shinminecart.mode",
+                Component.translatable(mode == DriveMode.MANUAL ? "hud.shinminecart.mode.manual" : "hud.shinminecart.mode.auto")
+        ), 6, line, 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable(
                 "hud.shinminecart.cruise",
                 Component.translatable(cruising ? "hud.shinminecart.on" : "hud.shinminecart.off")
         ), 6, line, 0xFFFFFF, false);
@@ -79,6 +87,11 @@ public final class CartHudOverlay {
                 "hud.shinminecart.rail",
                 Component.translatable(rail ? "hud.shinminecart.connected" : "hud.shinminecart.disconnected")
         ), 6, line, 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable(
+                "hud.shinminecart.emergency",
+                Component.translatable(emergency ? "hud.shinminecart.on" : "hud.shinminecart.off")
+        ), 6, line, emergency ? 0xFF5555 : 0xFFFFFF, false);
         graphics.pose().popPose();
     }
 
@@ -96,6 +109,7 @@ public final class CartHudOverlay {
             case CRUISING -> "hud.shinminecart.state.cruising";
             case COASTING -> "hud.shinminecart.state.coasting";
             case BRAKING -> "hud.shinminecart.state.braking";
+            case EMERGENCY -> "hud.shinminecart.state.emergency";
             case STOPPED -> "hud.shinminecart.state.stopped";
         };
     }

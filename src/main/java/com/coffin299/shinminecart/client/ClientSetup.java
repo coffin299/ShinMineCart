@@ -9,6 +9,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -33,5 +34,14 @@ public final class ClientSetup {
                 ResourceLocation.fromNamespaceAndPath(ShinMineCart.MOD_ID, "cart_hud"),
                 CartHudOverlay::render
         );
+        event.registerAboveAll(
+                ResourceLocation.fromNamespaceAndPath(ShinMineCart.MOD_ID, "mascon"),
+                MasconOverlay::render
+        );
+    }
+
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(CartKeyMappings.TOGGLE_DRIVE_MODE);
     }
 }

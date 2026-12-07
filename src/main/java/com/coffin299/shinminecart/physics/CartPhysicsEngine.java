@@ -50,7 +50,10 @@ public final class CartPhysicsEngine {
                 connected,
                 blocked,
                 unloadedAhead,
-                cart.coastTicks()
+                cart.coastTicks(),
+                cart.driveMode(),
+                cart.masconNotch(),
+                cart.emergencyBrake()
         );
 
         double targetCap = ServerConfig.CONFIG.maxSpeed.get();
@@ -113,6 +116,10 @@ public final class CartPhysicsEngine {
 
         if (!cart.isVehicle()) {
             cart.setCoastTicks(cart.coastTicks() + 1);
+            // 空車に戻ったら次回乗車用に自動へ戻す
+            cart.setDriveMode(DriveMode.AUTO);
+            cart.setMasconNotch(0);
+            cart.setEmergencyBrake(false);
         } else {
             cart.setCoastTicks(0);
         }

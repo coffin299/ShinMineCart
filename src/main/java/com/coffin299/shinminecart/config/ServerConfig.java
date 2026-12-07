@@ -20,6 +20,7 @@ public final class ServerConfig {
     public final ModConfigSpec.DoubleValue acceleration;
     public final ModConfigSpec.DoubleValue emptyCartDeceleration;
     public final ModConfigSpec.BooleanValue occupiedOnly;
+    public final ModConfigSpec.DoubleValue emergencyDeceleration;
     public final ModConfigSpec.DoubleValue substepDistance;
     public final ModConfigSpec.IntValue maxSubsteps;
     public final ModConfigSpec.BooleanValue collisionDetection;
@@ -41,6 +42,9 @@ public final class ServerConfig {
         // 乗車中のみ自動加速するか
         occupiedOnly = builder.comment("If true, auto acceleration only happens while occupied.")
                 .define("occupiedOnly", true);
+        // 緊急停止の減速度 blocks/s^2
+        emergencyDeceleration = builder.comment("Emergency brake deceleration in blocks per second squared.")
+                .defineInRange("emergencyDeceleration", 64.0D, 1.0D, 512.0D);
         builder.pop();
 
         builder.push("physics");

@@ -17,7 +17,11 @@ public record CartStatusPayload(
         int state,
         boolean railConnected,
         boolean cruising,
-        float maxSpeed
+        float maxSpeed,
+        int driveMode,
+        int masconNotch,
+        int maxMasconNotch,
+        boolean emergencyBrake
 ) implements CustomPacketPayload {
     public static final Type<CartStatusPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(ShinMineCart.MOD_ID, "cart_status")
@@ -36,7 +40,11 @@ public record CartStatusPayload(
                 cart.driveState().ordinal(),
                 cart.railConnected(),
                 cart.cruising(),
-                com.coffin299.shinminecart.config.ServerConfig.CONFIG.maxSpeed.get().floatValue()
+                com.coffin299.shinminecart.config.ServerConfig.CONFIG.maxSpeed.get().floatValue(),
+                cart.driveMode().ordinal(),
+                cart.masconNotch(),
+                com.coffin299.shinminecart.physics.Mascon.maxNotch(),
+                cart.emergencyBrake()
         );
     }
 
@@ -48,6 +56,10 @@ public record CartStatusPayload(
         buf.writeBoolean(payload.railConnected);
         buf.writeBoolean(payload.cruising);
         buf.writeFloat(payload.maxSpeed);
+        buf.writeVarInt(payload.driveMode);
+        buf.writeVarInt(payload.masconNotch);
+        buf.writeVarInt(payload.maxMasconNotch);
+        buf.writeBoolean(payload.emergencyBrake);
     }
 
     private static CartStatusPayload read(RegistryFriendlyByteBuf buf) {
@@ -58,7 +70,11 @@ public record CartStatusPayload(
                 buf.readVarInt(),
                 buf.readBoolean(),
                 buf.readBoolean(),
-                buf.readFloat()
+                buf.readFloat(),
+                buf.readVarInt(),
+                buf.readVarInt(),
+                buf.readVarInt(),
+                buf.readBoolean()
         );
     }
 

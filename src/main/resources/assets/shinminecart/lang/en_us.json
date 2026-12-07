@@ -4,6 +4,12 @@
   "itemGroup.shinminecart": "ShinMineCart",
   "hud.shinminecart.speed": "Speed: %s",
   "hud.shinminecart.max_speed": "Max: %s",
+  "hud.shinminecart.mode": "Drive: %s",
+  "hud.shinminecart.mode.auto": "Auto",
+  "hud.shinminecart.mode.manual": "Manual",
+  "hud.shinminecart.mascon": "Mascon",
+  "hud.shinminecart.mascon.hint": "W/S notch / Space EB",
+  "hud.shinminecart.emergency": "EB: %s",
   "hud.shinminecart.cruise": "Cruise: %s",
   "hud.shinminecart.accel": "Accel: %s",
   "hud.shinminecart.rail": "Rail: %s",
@@ -16,7 +22,10 @@
   "hud.shinminecart.state.cruising": "Cruising",
   "hud.shinminecart.state.coasting": "Coasting",
   "hud.shinminecart.state.braking": "Braking",
+  "hud.shinminecart.state.emergency": "Emergency",
   "hud.shinminecart.state.stopped": "Stopped",
   "config.shinminecart.server": "ShinMineCart Server",
-  "config.shinminecart.client": "ShinMineCart Client"
+  "config.shinminecart.client": "ShinMineCart Client",
+  "key.shinminecart.toggle_drive": "Toggle Auto Cruise / Manual",
+  "key.categories.shinminecart": "ShinMineCart"
 }

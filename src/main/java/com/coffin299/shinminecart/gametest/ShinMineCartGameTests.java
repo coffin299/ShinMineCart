@@ -76,6 +76,75 @@ public final class ShinMineCartGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 80)
+    public static void manualModeDoesNotAutoAccelerate(GameTestHelper helper) {
+        layStraightRails(helper, 32);
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(
+                helper.getLevel(),
+                rail.getX() + 0.5D,
+                rail.getY() + 0.1D,
+                rail.getZ() + 0.5D
+        );
+        helper.getLevel().addFreshEntity(cart);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(cart), "player could not ride");
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
+        cart.setMasconNotch(0);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(cart.driveMode() == com.coffin299.shinminecart.physics.DriveMode.MANUAL, "mode reset");
+            helper.assertTrue(cart.driveSpeed() < 0.2D, "manual cart auto accelerated, speed=" + cart.driveSpeed());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void manualMasconNotchAccelerates(GameTestHelper helper) {
+        layStraightRails(helper, 32);
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(
+                helper.getLevel(),
+                rail.getX() + 0.5D,
+                rail.getY() + 0.1D,
+                rail.getZ() + 0.5D
+        );
+        helper.getLevel().addFreshEntity(cart);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(cart), "player could not ride");
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
+        cart.setMasconNotch(2);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(cart.masconNotch() == 2, "notch changed");
+            helper.assertTrue(cart.driveSpeed() > 1.0D, "mascon did not accelerate, speed=" + cart.driveSpeed());
+            helper.assertTrue(cart.driveSpeed() <= 16.05D, "mascon exceeded notch target, speed=" + cart.driveSpeed());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 120)
+    public static void emergencyBrakeSlowsQuickly(GameTestHelper helper) {
+        layStraightRails(helper, 48);
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(
+                helper.getLevel(),
+                rail.getX() + 0.5D,
+                rail.getY() + 0.1D,
+                rail.getZ() + 0.5D
+        );
+        helper.getLevel().addFreshEntity(cart);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(cart), "player could not ride");
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(cart.driveSpeed() > 4.0D, "cart did not reach brake start speed");
+            cart.setEmergencyBrakeHeld(true);
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(cart.emergencyBrake(), "emergency flag missing");
+            helper.assertTrue(cart.driveSpeed() < 4.0D, "emergency brake too weak, speed=" + cart.driveSpeed());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
     public static void twoCartsCanExist(GameTestHelper helper) {
         layStraightRails(helper, 6);
         BlockPos a = helper.absolutePos(new BlockPos(1, 2, 1));

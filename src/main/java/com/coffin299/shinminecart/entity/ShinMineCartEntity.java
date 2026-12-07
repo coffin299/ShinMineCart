@@ -2,7 +2,9 @@ package com.coffin299.shinminecart.entity;
 
 import com.coffin299.shinminecart.network.CartStatusPayload;
 import com.coffin299.shinminecart.physics.CartPhysicsEngine;
+import com.coffin299.shinminecart.physics.DriveMode;
 import com.coffin299.shinminecart.physics.DriveState;
+import com.coffin299.shinminecart.physics.Mascon;
 import com.coffin299.shinminecart.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -36,12 +38,21 @@ public class ShinMineCartEntity extends AbstractMinecart {
             SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_CRUISE =
             SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_MODE =
+            SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_NOTCH =
+            SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_EMERGENCY =
+            SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.BOOLEAN);
 
     private double driveSpeed;
     private double driveAcceleration;
     private DriveState driveState = DriveState.STOPPED;
     private boolean railConnected;
     private boolean cruising;
+    private DriveMode driveMode = DriveMode.AUTO;
+    private int masconNotch;
+    private boolean emergencyBrake;
     private Vec3 heading = new Vec3(0.0D, 0.0D, 1.0D);
     private int coastTicks;
     private int blockedTicks;
@@ -62,6 +73,9 @@ public class ShinMineCartEntity extends AbstractMinecart {
         builder.define(DATA_STATE, DriveState.STOPPED.ordinal());
         builder.define(DATA_RAIL, false);
         builder.define(DATA_CRUISE, false);
+        builder.define(DATA_MODE, DriveMode.AUTO.ordinal());
+        builder.define(DATA_NOTCH, 0);
+        builder.define(DATA_EMERGENCY, false);
     }
 
     @Override
@@ -158,6 +172,8 @@ public class ShinMineCartEntity extends AbstractMinecart {
         tag.putDouble("HeadingX", this.heading.x);
         tag.putDouble("HeadingY", this.heading.y);
         tag.putDouble("HeadingZ", this.heading.z);
+        tag.putInt("DriveMode", this.driveMode.ordinal());
+        tag.putInt("MasconNotch", this.masconNotch);
     }
 
     @Override
@@ -168,6 +184,8 @@ public class ShinMineCartEntity extends AbstractMinecart {
         if (this.heading.lengthSqr() < 1.0E-6D) {
             this.heading = new Vec3(0.0D, 0.0D, 1.0D);
         }
+        this.driveMode = DriveMode.byId(tag.getInt("DriveMode"));
+        this.masconNotch = Mascon.clamp(tag.getInt("MasconNotch"));
     }
 
     public void syncDriveData() {
@@ -176,6 +194,9 @@ public class ShinMineCartEntity extends AbstractMinecart {
         this.entityData.set(DATA_STATE, this.driveState.ordinal());
         this.entityData.set(DATA_RAIL, this.railConnected);
         this.entityData.set(DATA_CRUISE, this.cruising);
+        this.entityData.set(DATA_MODE, this.driveMode.ordinal());
+        this.entityData.set(DATA_NOTCH, this.masconNotch);
+        this.entityData.set(DATA_EMERGENCY, this.emergencyBrake);
         if (this.level() instanceof ServerLevel) {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(this, CartStatusPayload.from(this));
         }
@@ -219,6 +240,74 @@ public class ShinMineCartEntity extends AbstractMinecart {
 
     public void setCruising(boolean cruising) {
         this.cruising = cruising;
+    }
+
+    public DriveMode driveMode() {
+        return this.level().isClientSide ? DriveMode.byId(this.entityData.get(DATA_MODE)) : this.driveMode;
+    }
+
+    public void setDriveMode(DriveMode driveMode) {
+        this.driveMode = driveMode;
+    }
+
+    /**
+     * 乗車中だけモードを反転する。
+     */
+    public void toggleDriveMode() {
+        if (!this.isVehicle()) {
+            return;
+        }
+        this.driveMode = this.driveMode.toggle();
+        if (this.driveMode == DriveMode.MANUAL) {
+            // 手動へ入った瞬間の速度を最寄りノッチへ合わせる
+            this.masconNotch = Mascon.fromSpeed(this.driveSpeed);
+        }
+        this.syncDriveData();
+    }
+
+    public int masconNotch() {
+        return this.level().isClientSide ? this.entityData.get(DATA_NOTCH) : this.masconNotch;
+    }
+
+    public void setMasconNotch(int masconNotch) {
+        this.masconNotch = Mascon.clamp(masconNotch);
+    }
+
+    /**
+     * 手動時だけノッチを増減する。
+     */
+    public void adjustMasconNotch(int delta) {
+        if (this.driveMode != DriveMode.MANUAL || !this.isVehicle() || this.emergencyBrake) {
+            return;
+        }
+        if (delta != 1 && delta != -1) {
+            return;
+        }
+        this.masconNotch = Mascon.clamp(this.masconNotch + delta);
+        this.syncDriveData();
+    }
+
+    public boolean emergencyBrake() {
+        return this.level().isClientSide ? this.entityData.get(DATA_EMERGENCY) : this.emergencyBrake;
+    }
+
+    public void setEmergencyBrake(boolean emergencyBrake) {
+        this.emergencyBrake = emergencyBrake;
+    }
+
+    /**
+     * 乗車中の緊急停止。開始時はマスコンを 0 に落とす。
+     */
+    public void setEmergencyBrakeHeld(boolean held) {
+        if (!this.isVehicle()) {
+            this.emergencyBrake = false;
+            return;
+        }
+        this.emergencyBrake = held;
+        if (held) {
+            this.masconNotch = 0;
+        }
+        this.syncDriveData();
     }
 
     public Vec3 heading() {

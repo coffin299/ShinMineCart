@@ -9,6 +9,7 @@ public enum DriveState {
     CRUISING,
     COASTING,
     BRAKING,
+    EMERGENCY,
     STOPPED;
 
     public static DriveState byId(int id) {

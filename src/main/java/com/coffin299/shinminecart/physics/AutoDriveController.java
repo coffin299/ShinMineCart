@@ -21,18 +21,48 @@ public final class AutoDriveController {
             boolean railConnected,
             boolean blocked,
             boolean unloadedAhead,
-            int coastTicks
+            int coastTicks,
+            DriveMode driveMode,
+            int masconNotch,
+            boolean emergencyBrake
     ) {
         double maxSpeed = ServerConfig.CONFIG.maxSpeed.get();
         double accel = ServerConfig.CONFIG.acceleration.get();
         double emptyDecel = ServerConfig.CONFIG.emptyCartDeceleration.get();
         boolean occupiedOnly = ServerConfig.CONFIG.occupiedOnly.get();
 
+        if (occupied && emergencyBrake) {
+            // スペース押下中は緊急減速する
+            double emergency = ServerConfig.CONFIG.emergencyDeceleration.get();
+            if (currentSpeed <= 0.01D) {
+                return new DriveCommand(0.0D, 0.0D, DriveState.STOPPED, false);
+            }
+            return new DriveCommand(0.0D, -emergency, DriveState.EMERGENCY, false);
+        }
+
         if (!railConnected || blocked || unloadedAhead) {
             // 走行不能なら安全減速
             double next = Math.max(0.0D, currentSpeed - emptyDecel / 20.0D * 2.0D);
             DriveState state = next <= 0.01D ? DriveState.STOPPED : DriveState.BRAKING;
             return new DriveCommand(0.0D, -emptyDecel * 2.0D, state, false);
+        }
+
+        if (occupied && driveMode == DriveMode.MANUAL) {
+            // 手動時はマスコン段の目標速度へ寄せる
+            double target = Math.min(maxSpeed, Mascon.targetSpeed(masconNotch));
+            if (currentSpeed + 0.05D < target) {
+                return new DriveCommand(target, accel, DriveState.ACCELERATING, false);
+            }
+            if (currentSpeed - 0.05D > target) {
+                if (target <= 0.01D && currentSpeed <= 0.01D) {
+                    return new DriveCommand(0.0D, 0.0D, DriveState.STOPPED, false);
+                }
+                return new DriveCommand(target, -emptyDecel * 2.0D, DriveState.BRAKING, false);
+            }
+            if (target <= 0.01D) {
+                return new DriveCommand(0.0D, 0.0D, DriveState.STOPPED, false);
+            }
+            return new DriveCommand(target, 0.0D, DriveState.CRUISING, true);
         }
 
         boolean shouldDrive = occupied || !occupiedOnly;

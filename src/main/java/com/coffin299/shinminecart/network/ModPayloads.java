@@ -11,7 +11,10 @@ public final class ModPayloads {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("4");
         registrar.playToClient(CartStatusPayload.TYPE, CartStatusPayload.STREAM_CODEC, ClientPayloadHandler::handle);
+        registrar.playToServer(C2SToggleDriveModePayload.TYPE, C2SToggleDriveModePayload.STREAM_CODEC, ServerPayloadHandler::handleToggle);
+        registrar.playToServer(C2SMasconNotchPayload.TYPE, C2SMasconNotchPayload.STREAM_CODEC, ServerPayloadHandler::handleMascon);
+        registrar.playToServer(C2SEmergencyBrakePayload.TYPE, C2SEmergencyBrakePayload.STREAM_CODEC, ServerPayloadHandler::handleEmergency);
     }
 }
