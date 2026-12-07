@@ -1,0 +1,119 @@
+# ShinMineCart
+
+Minecraft 1.21.1 / NeoForge 向けの高速トロッコ Mod です。パワードレールと燃料は不要で、バニラレール上を自動加速・自動巡航します。バニラのトロッコ挙動は変更しません。
+
+## 必要環境
+
+- Minecraft 1.21.1
+- NeoForge 21.1.268 以降（21.1 系）
+- Java 21
+
+## 導入手順
+
+1. [NeoForge 1.21.1](https://projects.neoforged.net/neoforged/neoforge) をクライアントおよび Dedicated Server に入れます。
+2. `build/libs/shinminecart-1.0.0.jar` を `mods` フォルダへ入れます。
+3. クライアントとサーバーの両方に同じ JAR を入れてください。
+4. クリエイティブタブ `ShinMineCart`、または鉄インゴット 5 + 金インゴット 1 のクラフトで Shinトロッコを入手します。
+5. バニラレール上で使用すると設置されます。乗車すると自動で加速します。
+
+Dedicated Server では同じ JAR を `mods` に置き、サーバーを起動してください。クライアント専用クラスはサーバー側から参照しません。
+
+## 操作
+
+- 乗車: トロッコを右クリック
+- 降車: スニーク
+- W/S による加減速はありません
+- 乗車中は自動加速し、最高速到達後は巡航します
+- 降車後は短い惰性のあと減速して停止します
+
+## 設定
+
+初回起動後に次のファイルが作られます。
+
+- サーバー: `config/shinminecart-server.toml`
+- クライアント: `config/shinminecart-client.toml`
+
+Dedicated Server ではサーバー設定が権威です。
+
+### サーバー設定
+
+| キー | 初期値 | 説明 |
+| --- | --- | --- |
+| maxSpeed | 256.0 | 最高速度 (blocks/s) |
+| acceleration | 8.0 | 加速度 (blocks/s²) |
+| emptyCartDeceleration | 4.0 | 空車減速度 (blocks/s²) |
+| occupiedOnly | true | 乗車中のみ自動加速 |
+| substepDistance | 0.25 | 高速移動のサブステップ距離 |
+| maxSubsteps | 64 | 1 tick あたりの最大サブステップ |
+| collisionDetection | true | 掃引衝突判定 |
+| railFollowing | true | レール形状追従 |
+| curveSpeedLimit | true | 曲率による速度制限 |
+| preventUnloadedChunkEntry | true | 未ロードチャンク手前で停止 |
+
+### クライアント設定
+
+| キー | 初期値 | 説明 |
+| --- | --- | --- |
+| hudEnabled | true | HUD 表示 |
+| hudScale | 1.0 | HUD 倍率 |
+| hudPosition | BOTTOM_RIGHT | HUD 位置 |
+| speedUnit | BLOCKS_PER_SECOND | `BLOCKS_PER_SECOND` または `KILOMETERS_PER_HOUR` |
+| particlesEnabled | true | 乗車中の粒子 |
+
+HUD 位置は `BOTTOM_RIGHT` / `BOTTOM_LEFT` / `TOP_RIGHT` / `TOP_LEFT` です。
+
+## ビルド
+
+Windows:
+
+```bat
+build.bat
+```
+
+直接実行する場合:
+
+```bat
+.\gradlew.bat build
+```
+
+成果物は `build/libs/shinminecart-1.0.0.jar` です。
+
+## GitHub Release
+
+`.github/workflows/release.yml` がビルドした jar を Release に添付します。
+
+- Actions の **Release** で **Run workflow** を押し、タグ名（例: `v1.0.0`）を指定する
+- タグを push しても同じ Release が走る
+
+手動実行時は指定タグが作成され、そのタグに Release が作られます。
+
+Actions のタグ入力欄は、この workflow がデフォルトブランチに載ったあとに表示されます。
+
+開発起動:
+
+```bat
+.\gradlew.bat runClient
+.\gradlew.bat runServer
+.\gradlew.bat runGameTestServer
+```
+
+## 動作確認
+
+実施済み:
+
+- `.\gradlew.bat build` 成功
+- GameTest 4 件成功（登録、設置、乗車加速、複数台生成）
+- Dedicated Server 起動と Mod 登録、クライアント専用クラス非ロード
+
+未検証:
+
+- クライアント実機での HUD、粒子、効果音
+- 256 blocks/s 到達
+- カーブ、坂道、ブロック衝突、チャンク境界の実プレイ
+
+## 既知の制限
+
+- 未ロードチャンクへは入らず、手前で減速停止します。強制チャンクロードはしません。
+- 急カーブでは曲率制限により 256 blocks/s を維持しません。
+- 初期版の見た目はバニラトロッコのモデルとアイテムテクスチャを流用しています。
+- 256 blocks/s は 12.8 blocks/tick です。視認と補間には限界があります。

@@ -1,0 +1,22 @@
+{
+  "item.shinminecart.shin_minecart": "Shinトロッコ",
+  "entity.shinminecart.shin_minecart": "Shinトロッコ",
+  "itemGroup.shinminecart": "ShinMineCart",
+  "hud.shinminecart.speed": "速度: %s",
+  "hud.shinminecart.max_speed": "最大: %s",
+  "hud.shinminecart.cruise": "巡航: %s",
+  "hud.shinminecart.accel": "加速: %s",
+  "hud.shinminecart.rail": "レール: %s",
+  "hud.shinminecart.on": "ON",
+  "hud.shinminecart.off": "OFF",
+  "hud.shinminecart.connected": "接続",
+  "hud.shinminecart.disconnected": "切断",
+  "hud.shinminecart.state.idle": "待機",
+  "hud.shinminecart.state.accelerating": "加速中",
+  "hud.shinminecart.state.cruising": "巡航中",
+  "hud.shinminecart.state.coasting": "惰性",
+  "hud.shinminecart.state.braking": "減速中",
+  "hud.shinminecart.state.stopped": "停止",
+  "config.shinminecart.server": "ShinMineCart サーバー設定",
+  "config.shinminecart.client": "ShinMineCart クライアント設定"
+}

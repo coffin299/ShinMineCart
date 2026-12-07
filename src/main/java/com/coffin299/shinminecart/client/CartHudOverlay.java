@@ -1,0 +1,102 @@
+package com.coffin299.shinminecart.client;
+
+import com.coffin299.shinminecart.config.ClientConfig;
+import com.coffin299.shinminecart.config.ServerConfig;
+import com.coffin299.shinminecart.entity.ShinMineCartEntity;
+import com.coffin299.shinminecart.network.CartStatusPayload;
+import com.coffin299.shinminecart.network.ClientCartStatus;
+import com.coffin299.shinminecart.physics.DriveState;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * 乗車中の速度 HUD。
+ */
+public final class CartHudOverlay {
+    private CartHudOverlay() {
+    }
+
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+        if (!ClientConfig.CONFIG.hudEnabled.get()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || minecraft.options.hideGui) {
+            return;
+        }
+        Entity vehicle = minecraft.player.getVehicle();
+        if (!(vehicle instanceof ShinMineCartEntity cart)) {
+            return;
+        }
+
+        CartStatusPayload payload = ClientCartStatus.get(cart.getId());
+        float speed = payload != null ? payload.speed() : (float) cart.driveSpeed();
+        float maxSpeed = payload != null ? payload.maxSpeed() : ServerConfig.CONFIG.maxSpeed.get().floatValue();
+        boolean cruising = payload != null ? payload.cruising() : cart.cruising();
+        boolean rail = payload != null ? payload.railConnected() : cart.railConnected();
+        DriveState state = payload != null ? DriveState.byId(payload.state()) : cart.driveState();
+        float accel = payload != null ? payload.acceleration() : (float) cart.driveAcceleration();
+
+        float scale = ClientConfig.CONFIG.hudScale.get().floatValue();
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        int boxWidth = 150;
+        int boxHeight = 78;
+        int x = switch (ClientConfig.CONFIG.hudPosition.get()) {
+            case BOTTOM_RIGHT, TOP_RIGHT -> width - (int) (boxWidth * scale) - 8;
+            case BOTTOM_LEFT, TOP_LEFT -> 8;
+        };
+        int y = switch (ClientConfig.CONFIG.hudPosition.get()) {
+            case BOTTOM_RIGHT, BOTTOM_LEFT -> height - (int) (boxHeight * scale) - 8;
+            case TOP_RIGHT, TOP_LEFT -> 8;
+        };
+
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0.0F);
+        graphics.pose().scale(scale, scale, 1.0F);
+        graphics.fill(0, 0, boxWidth, boxHeight, 0x88000000);
+        Font font = minecraft.font;
+        int line = 4;
+        graphics.drawString(font, Component.translatable("hud.shinminecart.speed", formatSpeed(speed)), 6, line, 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable("hud.shinminecart.max_speed", formatSpeed(maxSpeed)), 6, line, 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable(
+                "hud.shinminecart.cruise",
+                Component.translatable(cruising ? "hud.shinminecart.on" : "hud.shinminecart.off")
+        ), 6, line, 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable(
+                "hud.shinminecart.accel",
+                Component.translatable(stateKey(state)).getString() + " (" + String.format("%.1f", accel) + ")"
+        ), 6, line, 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable(
+                "hud.shinminecart.rail",
+                Component.translatable(rail ? "hud.shinminecart.connected" : "hud.shinminecart.disconnected")
+        ), 6, line, 0xFFFFFF, false);
+        graphics.pose().popPose();
+    }
+
+    private static String formatSpeed(float blocksPerSecond) {
+        if (ClientConfig.CONFIG.speedUnit.get() == ClientConfig.SpeedUnit.KILOMETERS_PER_HOUR) {
+            return String.format("%.1f km/h", blocksPerSecond * 3.6F);
+        }
+        return String.format("%.1f blocks/s", blocksPerSecond);
+    }
+
+    private static String stateKey(DriveState state) {
+        return switch (state) {
+            case IDLE -> "hud.shinminecart.state.idle";
+            case ACCELERATING -> "hud.shinminecart.state.accelerating";
+            case CRUISING -> "hud.shinminecart.state.cruising";
+            case COASTING -> "hud.shinminecart.state.coasting";
+            case BRAKING -> "hud.shinminecart.state.braking";
+            case STOPPED -> "hud.shinminecart.state.stopped";
+        };
+    }
+}

@@ -1,0 +1,274 @@
+package com.coffin299.shinminecart.physics;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
+
+/**
+ * バニラレール形状を解析し、接線・曲率・次位置を返す。
+ */
+public final class RailPathAnalyzer {
+    private RailPathAnalyzer() {
+    }
+
+    public record RailSample(
+            BlockPos railPos,
+            RailShape shape,
+            Vec3 snapped,
+            Vec3 tangent,
+            double curvature,
+            boolean connected
+    ) {
+    }
+
+    /**
+     * カート位置からレールを探す。未ロードなら空。
+     */
+    public static Optional<BlockPos> findRail(Level level, Vec3 pos) {
+        BlockPos base = BlockPos.containing(pos.x, pos.y, pos.z);
+        if (isRail(level, base)) {
+            return Optional.of(base);
+        }
+        BlockPos below = base.below();
+        if (isRail(level, below)) {
+            return Optional.of(below);
+        }
+        BlockPos above = base.above();
+        if (isRail(level, above)) {
+            return Optional.of(above);
+        }
+        return Optional.empty();
+    }
+
+    public static boolean isRail(Level level, BlockPos pos) {
+        if (!ChunkSafetyGate.isLoaded(level, pos)) {
+            return false;
+        }
+        return level.getBlockState(pos).is(BlockTags.RAILS);
+    }
+
+    /**
+     * 現在位置のレールサンプルを作る。
+     */
+    public static RailSample sample(Level level, Vec3 pos, Vec3 heading, AbstractMinecart cart) {
+        Optional<BlockPos> railPos = findRail(level, pos);
+        if (railPos.isEmpty()) {
+            return new RailSample(BlockPos.containing(pos), RailShape.NORTH_SOUTH, pos, heading, 0.0D, false);
+        }
+        BlockPos at = railPos.get();
+        BlockState state = level.getBlockState(at);
+        RailShape shape = readShape(level, at, state, cart);
+        Vec3 tangent = tangentFor(shape, heading);
+        Vec3 snapped = snapToRail(at, shape, pos, tangent);
+        double curvature = shape.isAscending() ? 0.15D : isCurve(shape) ? 1.0D / 0.5D : 0.0D;
+        boolean connected = hasExit(level, at, shape, tangent, cart);
+        return new RailSample(at, shape, snapped, tangent, curvature, connected);
+    }
+
+    /**
+     * サブステップ分だけレールに沿って進めた位置を返す。
+     */
+    public static Vec3 advance(Level level, Vec3 pos, Vec3 heading, double distance, AbstractMinecart cart) {
+        RailSample sample = sample(level, pos, heading, cart);
+        if (!sample.connected() && findRail(level, pos).isEmpty()) {
+            return pos;
+        }
+        Vec3 tangent = sample.tangent();
+        Vec3 next = sample.snapped().add(tangent.scale(distance));
+        Optional<BlockPos> currentRail = findRail(level, sample.snapped());
+        Optional<BlockPos> nextRail = findRail(level, next);
+        if (currentRail.isPresent() && nextRail.isEmpty()) {
+            // ブロック境界で次レールを出口方向から探す
+            BlockPos exit = neighborRail(level, currentRail.get(), sample.shape(), tangent, cart);
+            if (exit != null) {
+                nextRail = Optional.of(exit);
+                next = snapToRail(exit, readShape(level, exit, level.getBlockState(exit), cart), next, tangent);
+            }
+        }
+        if (nextRail.isPresent()) {
+            BlockPos at = nextRail.get();
+            RailShape shape = readShape(level, at, level.getBlockState(at), cart);
+            Vec3 nextTangent = tangentFor(shape, tangent);
+            return snapToRail(at, shape, next, nextTangent);
+        }
+        return next;
+    }
+
+    public static RailShape readShape(Level level, BlockPos pos, BlockState state, AbstractMinecart cart) {
+        if (state.getBlock() instanceof BaseRailBlock rail) {
+            return rail.getRailDirection(state, level, pos, cart);
+        }
+        return RailShape.NORTH_SOUTH;
+    }
+
+    public static Vec3 tangentFor(RailShape shape, Vec3 heading) {
+        Vec3 preferred = heading.horizontalDistanceSqr() < 1.0E-6D ? defaultTangent(shape) : heading.normalize();
+        return switch (shape) {
+            case NORTH_SOUTH -> preferred.z >= 0.0D ? new Vec3(0.0D, 0.0D, 1.0D) : new Vec3(0.0D, 0.0D, -1.0D);
+            case EAST_WEST -> preferred.x >= 0.0D ? new Vec3(1.0D, 0.0D, 0.0D) : new Vec3(-1.0D, 0.0D, 0.0D);
+            case ASCENDING_EAST -> preferred.x >= 0.0D
+                    ? new Vec3(1.0D, 1.0D, 0.0D).normalize()
+                    : new Vec3(-1.0D, -1.0D, 0.0D).normalize();
+            case ASCENDING_WEST -> preferred.x <= 0.0D
+                    ? new Vec3(-1.0D, 1.0D, 0.0D).normalize()
+                    : new Vec3(1.0D, -1.0D, 0.0D).normalize();
+            case ASCENDING_NORTH -> preferred.z <= 0.0D
+                    ? new Vec3(0.0D, 1.0D, -1.0D).normalize()
+                    : new Vec3(0.0D, -1.0D, 1.0D).normalize();
+            case ASCENDING_SOUTH -> preferred.z >= 0.0D
+                    ? new Vec3(0.0D, 1.0D, 1.0D).normalize()
+                    : new Vec3(0.0D, -1.0D, -1.0D).normalize();
+            case SOUTH_EAST, SOUTH_WEST, NORTH_WEST, NORTH_EAST -> curveTangent(shape, preferred);
+        };
+    }
+
+    private static Vec3 defaultTangent(RailShape shape) {
+        return switch (shape) {
+            case EAST_WEST, ASCENDING_EAST, ASCENDING_WEST -> new Vec3(1.0D, 0.0D, 0.0D);
+            default -> new Vec3(0.0D, 0.0D, 1.0D);
+        };
+    }
+
+    private static Vec3 curveTangent(RailShape shape, Vec3 heading) {
+        Vec3i[] exits = exits(shape);
+        Vec3 a = new Vec3(exits[0].getX(), 0.0D, exits[0].getZ());
+        Vec3 b = new Vec3(exits[1].getX(), 0.0D, exits[1].getZ());
+        Vec3 chosen = heading.dot(a) >= heading.dot(b) ? a : b;
+        if (chosen.lengthSqr() < 1.0E-6D) {
+            chosen = a;
+        }
+        return chosen.normalize();
+    }
+
+    private static Vec3 snapToRail(BlockPos railPos, RailShape shape, Vec3 pos, Vec3 tangent) {
+        double x = pos.x;
+        double z = pos.z;
+        double y = railPos.getY() + 0.0625D;
+        double localX = x - railPos.getX();
+        double localZ = z - railPos.getZ();
+        switch (shape) {
+            case NORTH_SOUTH, ASCENDING_NORTH, ASCENDING_SOUTH -> x = railPos.getX() + 0.5D;
+            case EAST_WEST, ASCENDING_EAST, ASCENDING_WEST -> z = railPos.getZ() + 0.5D;
+            case SOUTH_EAST -> {
+                double cx = railPos.getX() + 1.0D;
+                double cz = railPos.getZ() + 1.0D;
+                Vec3 snapped = snapArc(x, z, cx, cz);
+                x = snapped.x;
+                z = snapped.z;
+            }
+            case SOUTH_WEST -> {
+                Vec3 snapped = snapArc(x, z, railPos.getX(), railPos.getZ() + 1.0D);
+                x = snapped.x;
+                z = snapped.z;
+            }
+            case NORTH_WEST -> {
+                Vec3 snapped = snapArc(x, z, railPos.getX(), railPos.getZ());
+                x = snapped.x;
+                z = snapped.z;
+            }
+            case NORTH_EAST -> {
+                Vec3 snapped = snapArc(x, z, railPos.getX() + 1.0D, railPos.getZ());
+                x = snapped.x;
+                z = snapped.z;
+            }
+        }
+        if (shape.isAscending()) {
+            double t = switch (shape) {
+                case ASCENDING_EAST -> localX;
+                case ASCENDING_WEST -> 1.0D - localX;
+                case ASCENDING_NORTH -> 1.0D - localZ;
+                case ASCENDING_SOUTH -> localZ;
+                default -> 0.0D;
+            };
+            t = Math.max(0.0D, Math.min(1.0D, t));
+            y = railPos.getY() + 0.0625D + t;
+        }
+        return new Vec3(x, y, z);
+    }
+
+    private static Vec3 snapArc(double x, double z, double cx, double cz) {
+        double dx = x - cx;
+        double dz = z - cz;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        if (len < 1.0E-4D) {
+            return new Vec3(cx - 0.5D, 0.0D, cz);
+        }
+        double radius = 0.5D;
+        return new Vec3(cx + dx / len * radius, 0.0D, cz + dz / len * radius);
+    }
+
+    private static boolean isCurve(RailShape shape) {
+        return shape == RailShape.SOUTH_EAST
+                || shape == RailShape.SOUTH_WEST
+                || shape == RailShape.NORTH_WEST
+                || shape == RailShape.NORTH_EAST;
+    }
+
+    private static boolean hasExit(Level level, BlockPos railPos, RailShape shape, Vec3 tangent, AbstractMinecart cart) {
+        return neighborRail(level, railPos, shape, tangent, cart) != null
+                || neighborRail(level, railPos, shape, tangent.scale(-1.0D), cart) != null;
+    }
+
+    /**
+     * 進行方向の隣接レールを探す。坂の上下も見る。
+     */
+    public static BlockPos neighborRail(Level level, BlockPos railPos, RailShape shape, Vec3 tangent, AbstractMinecart cart) {
+        Direction dir = Direction.getNearest(tangent.x, 0.0D, tangent.z);
+        BlockPos[] candidates = new BlockPos[]{
+                railPos.relative(dir),
+                railPos.relative(dir).above(),
+                railPos.relative(dir).below()
+        };
+        BlockPos best = null;
+        double bestScore = -1.0D;
+        for (BlockPos candidate : candidates) {
+            if (!isRail(level, candidate)) {
+                continue;
+            }
+            RailShape nextShape = readShape(level, candidate, level.getBlockState(candidate), cart);
+            Vec3 nextTangent = tangentFor(nextShape, tangent);
+            double score = nextTangent.dot(tangent.normalize());
+            if (score > bestScore) {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    public static Vec3i[] exits(RailShape shape) {
+        return switch (shape) {
+            case NORTH_SOUTH -> new Vec3i[]{new Vec3i(0, 0, -1), new Vec3i(0, 0, 1)};
+            case EAST_WEST -> new Vec3i[]{new Vec3i(-1, 0, 0), new Vec3i(1, 0, 0)};
+            case ASCENDING_EAST -> new Vec3i[]{new Vec3i(-1, 0, 0), new Vec3i(1, 1, 0)};
+            case ASCENDING_WEST -> new Vec3i[]{new Vec3i(1, 0, 0), new Vec3i(-1, 1, 0)};
+            case ASCENDING_NORTH -> new Vec3i[]{new Vec3i(0, 0, 1), new Vec3i(0, 1, -1)};
+            case ASCENDING_SOUTH -> new Vec3i[]{new Vec3i(0, 0, -1), new Vec3i(0, 1, 1)};
+            case SOUTH_EAST -> new Vec3i[]{new Vec3i(0, 0, 1), new Vec3i(1, 0, 0)};
+            case SOUTH_WEST -> new Vec3i[]{new Vec3i(0, 0, 1), new Vec3i(-1, 0, 0)};
+            case NORTH_WEST -> new Vec3i[]{new Vec3i(0, 0, -1), new Vec3i(-1, 0, 0)};
+            case NORTH_EAST -> new Vec3i[]{new Vec3i(0, 0, -1), new Vec3i(1, 0, 0)};
+        };
+    }
+
+    /**
+     * 曲率から許容速度を出す。横加速度上限 12 blocks/s^2。
+     */
+    public static double curveLimitedSpeed(double requested, double curvature) {
+        if (curvature <= 1.0E-4D) {
+            return requested;
+        }
+        double radius = 1.0D / curvature;
+        double limited = Math.sqrt(12.0D * radius);
+        return Math.min(requested, limited);
+    }
+}

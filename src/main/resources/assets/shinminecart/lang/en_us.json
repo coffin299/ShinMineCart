@@ -1,0 +1,22 @@
+{
+  "item.shinminecart.shin_minecart": "Shin Minecart",
+  "entity.shinminecart.shin_minecart": "Shin Minecart",
+  "itemGroup.shinminecart": "ShinMineCart",
+  "hud.shinminecart.speed": "Speed: %s",
+  "hud.shinminecart.max_speed": "Max: %s",
+  "hud.shinminecart.cruise": "Cruise: %s",
+  "hud.shinminecart.accel": "Accel: %s",
+  "hud.shinminecart.rail": "Rail: %s",
+  "hud.shinminecart.on": "ON",
+  "hud.shinminecart.off": "OFF",
+  "hud.shinminecart.connected": "Connected",
+  "hud.shinminecart.disconnected": "Disconnected",
+  "hud.shinminecart.state.idle": "Idle",
+  "hud.shinminecart.state.accelerating": "Accelerating",
+  "hud.shinminecart.state.cruising": "Cruising",
+  "hud.shinminecart.state.coasting": "Coasting",
+  "hud.shinminecart.state.braking": "Braking",
+  "hud.shinminecart.state.stopped": "Stopped",
+  "config.shinminecart.server": "ShinMineCart Server",
+  "config.shinminecart.client": "ShinMineCart Client"
+}
