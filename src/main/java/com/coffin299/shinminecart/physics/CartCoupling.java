@@ -216,6 +216,7 @@ public final class CartCoupling {
             next.setMasconNotch(control.masconNotch());
             next.setReverse(control.reverse());
             next.setRailConnected(control.railConnected());
+            next.setStopMarkerDistance(control.stopMarkerDistance());
             next.setDeltaMovement(next.travelHeading().scale(control.driveSpeed() / 20.0D));
             next.hasImpulse = true;
             next.syncDriveData();

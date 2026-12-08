@@ -23,7 +23,8 @@ public record CartStatusPayload(
         int maxMasconNotch,
         boolean emergencyBrake,
         boolean reverse,
-        int consistSize
+        int consistSize,
+        float stopMarkerDistance
 ) implements CustomPacketPayload {
     public static final Type<CartStatusPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(ShinMineCart.MOD_ID, "cart_status")
@@ -48,7 +49,8 @@ public record CartStatusPayload(
                 com.coffin299.shinminecart.physics.Mascon.maxNotch(),
                 cart.emergencyBrake(),
                 cart.reverse(),
-                cart.consistSize()
+                cart.consistSize(),
+                (float) cart.stopMarkerDistance()
         );
     }
 
@@ -66,6 +68,7 @@ public record CartStatusPayload(
         buf.writeBoolean(payload.emergencyBrake);
         buf.writeBoolean(payload.reverse);
         buf.writeVarInt(payload.consistSize);
+        buf.writeFloat(payload.stopMarkerDistance);
     }
 
     private static CartStatusPayload read(RegistryFriendlyByteBuf buf) {
@@ -82,7 +85,8 @@ public record CartStatusPayload(
                 buf.readVarInt(),
                 buf.readBoolean(),
                 buf.readBoolean(),
-                buf.readVarInt()
+                buf.readVarInt(),
+                buf.readFloat()
         );
     }
 

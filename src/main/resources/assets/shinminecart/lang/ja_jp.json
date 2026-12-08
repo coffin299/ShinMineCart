@@ -19,6 +19,8 @@
   "hud.shinminecart.dir.east": "東 / +X",
   "hud.shinminecart.dir.west": "西 / -X",
   "hud.shinminecart.consist": "連結: %s両",
+  "hud.shinminecart.stop_marker": "停車指標: %s",
+  "hud.shinminecart.stop_marker.none": "停車指標: ---",
   "hud.shinminecart.cruise": "巡航: %s",
   "hud.shinminecart.accel": "加速: %s",
   "hud.shinminecart.rail": "レール: %s",

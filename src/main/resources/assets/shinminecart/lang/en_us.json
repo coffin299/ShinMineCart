@@ -19,6 +19,8 @@
   "hud.shinminecart.dir.east": "East / +X",
   "hud.shinminecart.dir.west": "West / -X",
   "hud.shinminecart.consist": "Consist: %s",
+  "hud.shinminecart.stop_marker": "Stop marker: %s",
+  "hud.shinminecart.stop_marker.none": "Stop marker: ---",
   "hud.shinminecart.cruise": "Cruise: %s",
   "hud.shinminecart.accel": "Accel: %s",
   "hud.shinminecart.rail": "Rail: %s",

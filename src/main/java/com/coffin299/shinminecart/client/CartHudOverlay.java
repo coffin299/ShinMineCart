@@ -45,12 +45,13 @@ public final class CartHudOverlay {
         boolean emergency = payload != null ? payload.emergencyBrake() : cart.emergencyBrake();
         boolean reverse = payload != null ? payload.reverse() : cart.reverse();
         int consist = payload != null ? payload.consistSize() : cart.consistSize();
+        float stopMarker = payload != null ? payload.stopMarkerDistance() : (float) cart.stopMarkerDistance();
 
         float scale = ClientConfig.CONFIG.hudScale.get().floatValue();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         int boxWidth = 160;
-        int boxHeight = 138;
+        int boxHeight = 150;
         int x = switch (ClientConfig.CONFIG.hudPosition.get()) {
             case BOTTOM_RIGHT, TOP_RIGHT -> width - (int) (boxWidth * scale) - 8;
             case BOTTOM_LEFT, TOP_LEFT -> 8;
@@ -106,7 +107,25 @@ public final class CartHudOverlay {
         ), 6, line, 0xA0E8FF, false);
         line += 12;
         graphics.drawString(font, Component.translatable("hud.shinminecart.consist", consist), 6, line, 0xFFFFFF, false);
+        line += 12;
+        if (stopMarker >= 0.0F) {
+            // 未作動パワードレールまでの概算距離を停車指標として出す
+            int color = stopMarker <= 16.0F ? 0xFF5555 : stopMarker <= 48.0F ? 0xFFD24A : 0xFFFFFF;
+            graphics.drawString(font, Component.translatable(
+                    "hud.shinminecart.stop_marker",
+                    formatDistance(stopMarker)
+            ), 6, line, color, false);
+        } else {
+            graphics.drawString(font, Component.translatable("hud.shinminecart.stop_marker.none"), 6, line, 0x888888, false);
+        }
         graphics.pose().popPose();
+    }
+
+    private static String formatDistance(float blocks) {
+        if (ClientConfig.CONFIG.speedUnit.get() == ClientConfig.SpeedUnit.KILOMETERS_PER_HOUR) {
+            return String.format("約 %.0f m", blocks);
+        }
+        return String.format("約 %.0f b", blocks);
     }
 
     private static String formatSpeed(float blocksPerSecond) {

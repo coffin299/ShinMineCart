@@ -93,6 +93,18 @@ public final class CartPhysicsEngine {
         cart.setDriveAcceleration(command.acceleration());
         cart.setDriveState(command.state());
         cart.setCruising(command.cruising() && nextSpeed + 0.05D >= targetCap);
+        if (ServerConfig.CONFIG.stopMarkerEnabled.get()) {
+            // 未作動パワードレールまでの概算距離を停車指標にする
+            cart.setStopMarkerDistance(RailPathAnalyzer.lookAheadUnpoweredPoweredRail(
+                    cart.level(),
+                    cart.position(),
+                    sample.tangent(),
+                    cart,
+                    ServerConfig.CONFIG.stopMarkerLookAhead.get()
+            ));
+        } else {
+            cart.setStopMarkerDistance(-1.0D);
+        }
 
         if (!connected) {
             applyOffRail(cart, nextSpeed);

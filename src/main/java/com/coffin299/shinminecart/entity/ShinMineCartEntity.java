@@ -77,6 +77,8 @@ public class ShinMineCartEntity extends AbstractMinecart {
     private Vec3 heading = new Vec3(0.0D, 0.0D, 1.0D);
     private int coastTicks;
     private int blockedTicks;
+    // 未作動パワードレールまでの概算距離。無しは -1
+    private double stopMarkerDistance = -1.0D;
     private UUID coupledPositiveId;
     private UUID coupledNegativeId;
     private long consistHandledTick = Long.MIN_VALUE;
@@ -521,6 +523,14 @@ public class ShinMineCartEntity extends AbstractMinecart {
 
     public void setBlockedTicks(int blockedTicks) {
         this.blockedTicks = blockedTicks;
+    }
+
+    public double stopMarkerDistance() {
+        return this.stopMarkerDistance;
+    }
+
+    public void setStopMarkerDistance(double stopMarkerDistance) {
+        this.stopMarkerDistance = stopMarkerDistance;
     }
 
     public long consistHandledTick() {

@@ -7,6 +7,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
@@ -94,6 +96,62 @@ public final class RailPathAnalyzer {
             remain -= step;
         }
         return max;
+    }
+
+    /**
+     * 進行方向の未作動パワードレールまでのおおよその距離。無ければ -1。
+     */
+    public static double lookAheadUnpoweredPoweredRail(
+            Level level,
+            Vec3 pos,
+            Vec3 heading,
+            AbstractMinecart cart,
+            double maxDistance
+    ) {
+        RailSample current = sample(level, pos, heading, cart);
+        if (isUnpoweredPoweredRail(level, current.railPos())) {
+            // 直下にあれば停車指標は 0
+            return 0.0D;
+        }
+        Vec3 cursor = pos;
+        Vec3 travel = heading.lengthSqr() < 1.0E-6D ? current.tangent() : heading.normalize();
+        double traveled = 0.0D;
+        BlockPos lastRail = current.connected() ? current.railPos() : null;
+        double remain = Math.max(0.0D, maxDistance);
+        while (remain > 1.0E-4D) {
+            double step = Math.min(0.5D, remain);
+            Vec3 next = advance(level, cursor, travel, step, cart);
+            if (next.distanceToSqr(cursor) < 1.0E-8D) {
+                break;
+            }
+            traveled += cursor.distanceTo(next);
+            cursor = next;
+            RailSample sample = sample(level, cursor, travel, cart);
+            travel = sample.tangent();
+            if (sample.connected() && (lastRail == null || !sample.railPos().equals(lastRail))) {
+                lastRail = sample.railPos();
+                if (isUnpoweredPoweredRail(level, lastRail)) {
+                    // レール中心までの概算距離を返す
+                    return Math.max(0.0D, traveled);
+                }
+            }
+            remain -= step;
+        }
+        return -1.0D;
+    }
+
+    /**
+     * バニラの未作動パワードレールか判定する。アクティベーターは除外する。
+     */
+    public static boolean isUnpoweredPoweredRail(Level level, BlockPos pos) {
+        if (!ChunkSafetyGate.isLoaded(level, pos)) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(Blocks.POWERED_RAIL)) {
+            return false;
+        }
+        return !state.getValue(PoweredRailBlock.POWERED);
     }
 
     /**

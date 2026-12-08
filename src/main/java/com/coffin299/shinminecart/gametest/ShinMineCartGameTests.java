@@ -220,6 +220,30 @@ public final class ShinMineCartGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void stopMarkerFindsUnpoweredRail(GameTestHelper helper) {
+        layStraightRails(helper, 24);
+        helper.setBlock(
+                new BlockPos(1, 2, 12),
+                Blocks.POWERED_RAIL.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE, RailShape.NORTH_SOUTH)
+                        .setValue(net.minecraft.world.level.block.PoweredRailBlock.POWERED, false)
+        );
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(helper.getLevel(), rail.getX() + 0.5D, rail.getY() + 0.1D, rail.getZ() + 0.5D);
+        helper.getLevel().addFreshEntity(cart);
+        cart.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D));
+        double distance = RailPathAnalyzer.lookAheadUnpoweredPoweredRail(
+                helper.getLevel(),
+                cart.position(),
+                cart.travelHeading(),
+                cart,
+                128.0D
+        );
+        helper.assertTrue(distance > 8.0D && distance < 14.0D, "stop marker distance wrong: " + distance);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void boardingResetsMasconToZero(GameTestHelper helper) {
         layStraightRails(helper, 8);
