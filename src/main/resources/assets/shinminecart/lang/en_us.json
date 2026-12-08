@@ -8,8 +8,15 @@
   "hud.shinminecart.mode.auto": "Auto",
   "hud.shinminecart.mode.manual": "Manual",
   "hud.shinminecart.mascon": "Mascon",
-  "hud.shinminecart.mascon.hint": "W/S notch / Space EB",
+  "hud.shinminecart.mascon.hint": "W/S notch / R reverse / Space EB",
   "hud.shinminecart.emergency": "EB: %s",
+  "hud.shinminecart.reverse": "Reverse: %s",
+  "hud.shinminecart.heading": "Travel: %s",
+  "hud.shinminecart.dir.north": "North / -Z",
+  "hud.shinminecart.dir.south": "South / +Z",
+  "hud.shinminecart.dir.east": "East / +X",
+  "hud.shinminecart.dir.west": "West / -X",
+  "hud.shinminecart.consist": "Consist: %s",
   "hud.shinminecart.cruise": "Cruise: %s",
   "hud.shinminecart.accel": "Accel: %s",
   "hud.shinminecart.rail": "Rail: %s",
@@ -27,5 +34,6 @@
   "config.shinminecart.server": "ShinMineCart Server",
   "config.shinminecart.client": "ShinMineCart Client",
   "key.shinminecart.toggle_drive": "Toggle Auto Cruise / Manual",
+  "key.shinminecart.toggle_reverse": "Toggle Reverse",
   "key.categories.shinminecart": "ShinMineCart"
 }

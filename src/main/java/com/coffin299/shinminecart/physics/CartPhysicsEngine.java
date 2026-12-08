@@ -15,23 +15,38 @@ public final class CartPhysicsEngine {
     }
 
     /**
-     * 1tick のサーバー物理を進める。
+     * 1tick のサーバー物理を進める。編成は制御車だけが動かす。
      */
     public static void serverTick(ShinMineCartEntity cart) {
+        long time = cart.level().getGameTime();
+        if (cart.consistHandledTick() == time) {
+            // 同じ編成は 1tick に一度だけ処理する
+            return;
+        }
+        ShinMineCartEntity control = CartCoupling.controlCart(cart);
+        for (ShinMineCartEntity member : CartCoupling.chain(control)) {
+            member.setConsistHandledTick(time);
+        }
+        tickControl(control);
+        CartCoupling.placeFollowers(control);
+    }
+
+    private static void tickControl(ShinMineCartEntity cart) {
         if (!ServerConfig.CONFIG.railFollowing.get()) {
             // 追従無効なら安全停止
             cart.setDriveSpeed(0.0D);
             cart.setDriveState(DriveState.STOPPED);
             cart.setRailConnected(false);
             cart.setDeltaMovement(Vec3.ZERO);
+            cart.syncDriveData();
             return;
         }
 
-        Vec3 heading = cart.heading();
+        Vec3 travel = cart.travelHeading();
         RailPathAnalyzer.RailSample sample = RailPathAnalyzer.sample(
                 cart.level(),
                 cart.position(),
-                heading,
+                travel,
                 cart
         );
         boolean connected = sample.connected() || RailPathAnalyzer.findRail(cart.level(), cart.position()).isPresent();
@@ -44,21 +59,30 @@ public final class CartPhysicsEngine {
                 cart.driveSpeed()
         );
         boolean blocked = cart.blockedTicks() > 0;
+        boolean occupied = CartCoupling.consistOccupied(cart);
         AutoDriveController.DriveCommand command = AutoDriveController.compute(
                 cart.driveSpeed(),
-                cart.isVehicle(),
+                occupied,
                 connected,
                 blocked,
                 unloadedAhead,
                 cart.coastTicks(),
                 cart.driveMode(),
                 cart.masconNotch(),
-                cart.emergencyBrake()
+                CartCoupling.consistEmergency(cart)
         );
 
         double targetCap = ServerConfig.CONFIG.maxSpeed.get();
         if (ServerConfig.CONFIG.curveSpeedLimit.get()) {
-            targetCap = RailPathAnalyzer.curveLimitedSpeed(targetCap, sample.curvature());
+            double look = Math.max(2.0D, cart.driveSpeed() / 20.0D * 2.0D);
+            double curvature = RailPathAnalyzer.lookAheadCurvature(
+                    cart.level(),
+                    cart.position(),
+                    sample.tangent(),
+                    cart,
+                    look
+            );
+            targetCap = RailPathAnalyzer.curveLimitedSpeed(targetCap, curvature);
         }
         double nextSpeed = AutoDriveController.integrate(cart.driveSpeed(), command);
         nextSpeed = Math.min(nextSpeed, targetCap);
@@ -75,7 +99,7 @@ public final class CartPhysicsEngine {
 
         cart.setPos(sample.snapped().x, sample.snapped().y, sample.snapped().z);
         Vec3 tangent = sample.tangent();
-        cart.setHeading(tangent);
+        cart.setTravelHeading(tangent);
 
         double remaining = nextSpeed / 20.0D;
         double substep = ServerConfig.CONFIG.substepDistance.get();
@@ -85,7 +109,7 @@ public final class CartPhysicsEngine {
         while (remaining > 1.0E-4D && used < maxSubsteps) {
             double step = Math.min(substep, remaining);
             Vec3 current = cart.position();
-            Vec3 planned = RailPathAnalyzer.advance(cart.level(), current, cart.heading(), step, cart);
+            Vec3 planned = RailPathAnalyzer.advance(cart.level(), current, cart.travelHeading(), step, cart);
             if (ChunkSafetyGate.wouldEnterUnloaded(cart.level(), planned)) {
                 // 未ロード手前で止める
                 nextSpeed = 0.0D;
@@ -101,8 +125,8 @@ public final class CartPhysicsEngine {
                 cart.setDriveState(DriveState.BRAKING);
                 break;
             }
-            if (result.applied().horizontalDistanceSqr() > 1.0E-8D) {
-                cart.setHeading(result.applied().normalize());
+            if (result.applied().lengthSqr() > 1.0E-8D) {
+                cart.setTravelHeading(result.applied().normalize());
             }
             remaining -= step;
             used++;
@@ -114,7 +138,7 @@ public final class CartPhysicsEngine {
             cart.setBlockedTicks(cart.blockedTicks() - 1);
         }
 
-        if (!cart.isVehicle()) {
+        if (!occupied) {
             cart.setCoastTicks(cart.coastTicks() + 1);
             // 空車に戻ったら次回乗車用に手動へ戻す
             cart.setDriveMode(DriveMode.MANUAL);
@@ -124,13 +148,13 @@ public final class CartPhysicsEngine {
             cart.setCoastTicks(0);
         }
 
-        cart.setDeltaMovement(cart.heading().scale(cart.driveSpeed() / 20.0D));
+        cart.setDeltaMovement(cart.travelHeading().scale(cart.driveSpeed() / 20.0D));
         notifyRailPass(cart);
         cart.syncDriveData();
     }
 
     private static void applyOffRail(ShinMineCartEntity cart, double speed) {
-        Vec3 motion = cart.heading().scale(speed / 20.0D).add(0.0D, -0.04D, 0.0D);
+        Vec3 motion = cart.travelHeading().scale(speed / 20.0D).add(0.0D, -0.04D, 0.0D);
         SweptCollision.move(cart, motion);
         cart.setDriveSpeed(Math.max(0.0D, speed - ServerConfig.CONFIG.emptyCartDeceleration.get() / 20.0D));
         if (cart.onGround() || cart.driveSpeed() < 0.05D) {

@@ -34,6 +34,19 @@ public final class CartClientEffects {
             soundCooldown = 0;
             return;
         }
+        if (ClientConfig.CONFIG.particlesEnabled.get()) {
+            var travel = cart.travelHeading();
+            // 進行方向の正面を常に粒子で示す
+            minecraft.level.addParticle(
+                    ParticleTypes.END_ROD,
+                    cart.getX() + travel.x * 0.8D,
+                    cart.getY() + 0.45D,
+                    cart.getZ() + travel.z * 0.8D,
+                    0.0D,
+                    0.01D,
+                    0.0D
+            );
+        }
         if (ClientConfig.CONFIG.particlesEnabled.get() && cart.driveSpeed() > 8.0D) {
             minecraft.level.addParticle(
                     ParticleTypes.CRIT,

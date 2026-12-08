@@ -52,6 +52,7 @@ public class ShinMineCartItem extends Item {
                 return super.execute(source, stack);
             }
             ShinMineCartEntity cart = createCart(level, x, y + yOffset, z);
+            cart.resetForPlacement(new net.minecraft.world.phys.Vec3(direction.getStepX(), 0.0D, direction.getStepZ()));
             level.addFreshEntity(cart);
             stack.shrink(1);
             return stack;
@@ -86,6 +87,11 @@ public class ShinMineCartItem extends Item {
             if (stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
                 cart.setCustomName(stack.getHoverName());
             }
+            net.minecraft.world.phys.Vec3 look = context.getPlayer() != null
+                    ? context.getPlayer().getLookAngle()
+                    : new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D);
+            // 設置直後は停止し、視線に近いレール方向を正面にする
+            cart.resetForPlacement(look);
             level.addFreshEntity(cart);
             level.gameEvent(GameEvent.ENTITY_PLACE, pos, GameEvent.Context.of(context.getPlayer(), state));
         }
@@ -102,6 +108,7 @@ public class ShinMineCartItem extends Item {
         cart.xo = x;
         cart.yo = y;
         cart.zo = z;
+        cart.resetForPlacement(null);
         return cart;
     }
 }

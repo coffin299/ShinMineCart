@@ -1,10 +1,12 @@
 package com.coffin299.shinminecart.entity;
 
 import com.coffin299.shinminecart.network.CartStatusPayload;
+import com.coffin299.shinminecart.physics.CartCoupling;
 import com.coffin299.shinminecart.physics.CartPhysicsEngine;
 import com.coffin299.shinminecart.physics.DriveMode;
 import com.coffin299.shinminecart.physics.DriveState;
 import com.coffin299.shinminecart.physics.Mascon;
+import com.coffin299.shinminecart.physics.RailPathAnalyzer;
 import com.coffin299.shinminecart.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -12,18 +14,22 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * 専用高速トロッコ。サーバーが物理を権威管理する。
@@ -45,6 +51,12 @@ public class ShinMineCartEntity extends AbstractMinecart {
             SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_EMERGENCY =
             SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_REVERSE =
+            SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<UUID>> DATA_COUPLE_POS =
+            SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<UUID>> DATA_COUPLE_NEG =
+            SynchedEntityData.defineId(ShinMineCartEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 
     private double driveSpeed;
     private double driveAcceleration;
@@ -61,9 +73,13 @@ public class ShinMineCartEntity extends AbstractMinecart {
     private int clientLerpSteps;
     private int masconNotch;
     private boolean emergencyBrake;
+    private boolean reverse;
     private Vec3 heading = new Vec3(0.0D, 0.0D, 1.0D);
     private int coastTicks;
     private int blockedTicks;
+    private UUID coupledPositiveId;
+    private UUID coupledNegativeId;
+    private long consistHandledTick = Long.MIN_VALUE;
 
     public ShinMineCartEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -84,6 +100,9 @@ public class ShinMineCartEntity extends AbstractMinecart {
         builder.define(DATA_MODE, DriveMode.MANUAL.ordinal());
         builder.define(DATA_NOTCH, 0);
         builder.define(DATA_EMERGENCY, false);
+        builder.define(DATA_REVERSE, false);
+        builder.define(DATA_COUPLE_POS, Optional.empty());
+        builder.define(DATA_COUPLE_NEG, Optional.empty());
     }
 
     @Override
@@ -182,7 +201,18 @@ public class ShinMineCartEntity extends AbstractMinecart {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (player.getVehicle() instanceof ShinMineCartEntity ridden && ridden != this) {
+            if (!this.level().isClientSide) {
+                // 乗車中に別の Shinトロッコを触ると連結または解除する
+                CartCoupling.toggleCouple(ridden, this);
+            }
+            return InteractionResult.sidedSuccess(this.level().isClientSide);
+        }
         if (player.isSecondaryUseActive()) {
+            if (!this.level().isClientSide && (this.coupledPositive() != null || this.coupledNegative() != null)) {
+                // スニーク操作でこの車両の連結を外す
+                this.clearCouplings();
+            }
             return InteractionResult.PASS;
         }
         if (this.isVehicle()) {
@@ -199,6 +229,14 @@ public class ShinMineCartEntity extends AbstractMinecart {
         if (powered) {
             this.ejectPassengers();
         }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!this.level().isClientSide) {
+            this.clearCouplings();
+        }
+        super.remove(reason);
     }
 
     @Override
@@ -231,6 +269,13 @@ public class ShinMineCartEntity extends AbstractMinecart {
         tag.putDouble("HeadingZ", this.heading.z);
         tag.putInt("DriveMode", this.driveMode.ordinal());
         tag.putInt("MasconNotch", this.masconNotch);
+        tag.putBoolean("Reverse", this.reverse);
+        if (this.coupledPositiveId != null) {
+            tag.putUUID("CoupledPositive", this.coupledPositiveId);
+        }
+        if (this.coupledNegativeId != null) {
+            tag.putUUID("CoupledNegative", this.coupledNegativeId);
+        }
     }
 
     @Override
@@ -243,6 +288,9 @@ public class ShinMineCartEntity extends AbstractMinecart {
         }
         this.driveMode = DriveMode.byId(tag.getInt("DriveMode"));
         this.masconNotch = Mascon.clamp(tag.getInt("MasconNotch"));
+        this.reverse = tag.getBoolean("Reverse");
+        this.coupledPositiveId = tag.hasUUID("CoupledPositive") ? tag.getUUID("CoupledPositive") : null;
+        this.coupledNegativeId = tag.hasUUID("CoupledNegative") ? tag.getUUID("CoupledNegative") : null;
     }
 
     public void syncDriveData() {
@@ -254,9 +302,36 @@ public class ShinMineCartEntity extends AbstractMinecart {
         this.entityData.set(DATA_MODE, this.driveMode.ordinal());
         this.entityData.set(DATA_NOTCH, this.masconNotch);
         this.entityData.set(DATA_EMERGENCY, this.emergencyBrake);
+        this.entityData.set(DATA_REVERSE, this.reverse);
+        this.entityData.set(DATA_COUPLE_POS, Optional.ofNullable(this.coupledPositiveId));
+        this.entityData.set(DATA_COUPLE_NEG, Optional.ofNullable(this.coupledNegativeId));
         if (this.level() instanceof ServerLevel) {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(this, CartStatusPayload.from(this));
         }
+    }
+
+    /**
+     * 設置直後の停止状態へ戻す。
+     */
+    public void resetForPlacement(Vec3 preferredHeading) {
+        this.driveSpeed = 0.0D;
+        this.driveAcceleration = 0.0D;
+        this.masconNotch = 0;
+        this.driveMode = DriveMode.MANUAL;
+        this.reverse = false;
+        this.emergencyBrake = false;
+        this.driveState = DriveState.STOPPED;
+        if (preferredHeading != null && preferredHeading.lengthSqr() > 1.0E-6D) {
+            RailPathAnalyzer.RailSample sample = RailPathAnalyzer.sample(
+                    this.level(),
+                    this.position(),
+                    preferredHeading,
+                    this
+            );
+            this.setHeading(sample.tangent());
+        }
+        this.setDeltaMovement(Vec3.ZERO);
+        this.syncDriveData();
     }
 
     public double driveSpeed() {
@@ -367,15 +442,50 @@ public class ShinMineCartEntity extends AbstractMinecart {
         this.syncDriveData();
     }
 
+    public boolean reverse() {
+        return this.level().isClientSide ? this.entityData.get(DATA_REVERSE) : this.reverse;
+    }
+
+    public void setReverse(boolean reverse) {
+        this.reverse = reverse;
+    }
+
+    /**
+     * 低速時だけ進行方向を反転する。
+     */
+    public void toggleReverse() {
+        if (!this.isVehicle() || this.driveSpeed > 1.0D) {
+            return;
+        }
+        this.reverse = !this.reverse;
+        this.syncDriveData();
+    }
+
     public Vec3 heading() {
         return this.heading;
     }
 
+    public Vec3 travelHeading() {
+        Vec3 body = this.heading.lengthSqr() < 1.0E-6D ? new Vec3(0.0D, 0.0D, 1.0D) : this.heading;
+        return this.reverse() ? body.scale(-1.0D) : body;
+    }
+
     public void setHeading(Vec3 heading) {
         this.heading = heading.lengthSqr() < 1.0E-6D ? this.heading : heading.normalize();
-        // 進行方向を見た目の向きへ反映する
+        // 車体正面を見た目の向きへ反映する
         float yaw = (float) (Mth.atan2(-this.heading.x, this.heading.z) * Mth.RAD_TO_DEG);
         this.setYRot(yaw);
+    }
+
+    /**
+     * 進行方向を合わせ、車体正面は維持または追従させる。
+     */
+    public void setTravelHeading(Vec3 travel) {
+        if (travel.lengthSqr() < 1.0E-6D) {
+            return;
+        }
+        Vec3 body = this.reverse ? travel.scale(-1.0D) : travel;
+        this.setHeading(body);
     }
 
     public int coastTicks() {
@@ -394,10 +504,88 @@ public class ShinMineCartEntity extends AbstractMinecart {
         this.blockedTicks = blockedTicks;
     }
 
+    public long consistHandledTick() {
+        return this.consistHandledTick;
+    }
+
+    public void setConsistHandledTick(long consistHandledTick) {
+        this.consistHandledTick = consistHandledTick;
+    }
+
+    public ShinMineCartEntity coupledPositive() {
+        return resolveCoupled(this.level().isClientSide
+                ? this.entityData.get(DATA_COUPLE_POS).orElse(null)
+                : this.coupledPositiveId);
+    }
+
+    public ShinMineCartEntity coupledNegative() {
+        return resolveCoupled(this.level().isClientSide
+                ? this.entityData.get(DATA_COUPLE_NEG).orElse(null)
+                : this.coupledNegativeId);
+    }
+
+    public void setCoupledPositive(ShinMineCartEntity other) {
+        this.coupledPositiveId = other == null ? null : other.getUUID();
+        this.syncDriveData();
+    }
+
+    public void setCoupledNegative(ShinMineCartEntity other) {
+        this.coupledNegativeId = other == null ? null : other.getUUID();
+        this.syncDriveData();
+    }
+
+    public void clearCouplings() {
+        ShinMineCartEntity positive = this.coupledPositive();
+        ShinMineCartEntity negative = this.coupledNegative();
+        this.coupledPositiveId = null;
+        this.coupledNegativeId = null;
+        if (positive != null) {
+            if (positive.coupledPositiveId != null && positive.coupledPositiveId.equals(this.getUUID())) {
+                positive.coupledPositiveId = null;
+            }
+            if (positive.coupledNegativeId != null && positive.coupledNegativeId.equals(this.getUUID())) {
+                positive.coupledNegativeId = null;
+            }
+            positive.syncDriveData();
+        }
+        if (negative != null) {
+            if (negative.coupledPositiveId != null && negative.coupledPositiveId.equals(this.getUUID())) {
+                negative.coupledPositiveId = null;
+            }
+            if (negative.coupledNegativeId != null && negative.coupledNegativeId.equals(this.getUUID())) {
+                negative.coupledNegativeId = null;
+            }
+            negative.syncDriveData();
+        }
+        this.syncDriveData();
+    }
+
+    private ShinMineCartEntity resolveCoupled(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        if (this.level() instanceof ServerLevel serverLevel) {
+            Entity entity = serverLevel.getEntity(id);
+            return entity instanceof ShinMineCartEntity cart && cart.isAlive() ? cart : null;
+        }
+        for (Entity entity : this.level().getEntities(this, this.getBoundingBox().inflate(16.0D))) {
+            if (entity instanceof ShinMineCartEntity cart && id.equals(cart.getUUID())) {
+                return cart;
+            }
+        }
+        return null;
+    }
+
+    public int consistSize() {
+        return CartCoupling.consistSize(this);
+    }
+
     /**
      * 設置ヘルパーから使う生成。
      */
     public static ShinMineCartEntity create(Level level, double x, double y, double z) {
-        return new ShinMineCartEntity(level, x, y, z);
+        ShinMineCartEntity cart = new ShinMineCartEntity(level, x, y, z);
+        cart.resetForPlacement(null);
+        return cart;
     }
 }

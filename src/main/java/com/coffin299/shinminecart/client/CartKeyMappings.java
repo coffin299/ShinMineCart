@@ -17,6 +17,14 @@ public final class CartKeyMappings {
             "key.categories.shinminecart"
     );
 
+    public static final KeyMapping TOGGLE_REVERSE = new KeyMapping(
+            "key.shinminecart.toggle_reverse",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_R,
+            "key.categories.shinminecart"
+    );
+
     private CartKeyMappings() {
     }
 }

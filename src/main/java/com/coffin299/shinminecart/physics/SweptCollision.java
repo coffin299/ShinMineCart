@@ -1,15 +1,15 @@
 package com.coffin299.shinminecart.physics;
 
 import com.coffin299.shinminecart.config.ServerConfig;
+import com.coffin299.shinminecart.entity.ShinMineCartEntity;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
 /**
- * Swept AABB によるブロック・Entity 衝突。
+ * レール追従位置に対するブロック・Entity 衝突。
  */
 public final class SweptCollision {
     private SweptCollision() {
@@ -19,31 +19,36 @@ public final class SweptCollision {
     }
 
     /**
-     * 希望移動量を連続衝突でクリップして適用する。
+     * 希望位置へ進め、衝突したら止める。坂の昇降はレール座標を優先する。
      */
     public static CollisionResult move(Entity cart, Vec3 desired) {
-        if (!ServerConfig.CONFIG.collisionDetection.get()) {
-            cart.setPos(cart.getX() + desired.x, cart.getY() + desired.y, cart.getZ() + desired.z);
-            return new CollisionResult(desired, false);
-        }
-
         Vec3 before = cart.position();
-        // Entity.move は collideBoundingBox による掃引判定を行う
-        cart.move(MoverType.SELF, desired);
-        Vec3 applied = cart.position().subtract(before);
-        boolean blocked = desired.horizontalDistanceSqr() > 1.0E-8D
-                && applied.horizontalDistanceSqr() + 1.0E-6D < desired.horizontalDistanceSqr() * 0.25D;
-
-        AABB swept = cart.getBoundingBox().inflate(0.05D);
-        List<Entity> hits = cart.level().getEntities(cart, swept, other ->
-                other.isAlive()
-                        && other.isPickable()
-                        && !cart.hasPassenger(other)
-                        && other != cart.getVehicle()
-        );
-        if (!hits.isEmpty()) {
-            blocked = true;
+        Vec3 planned = before.add(desired);
+        if (ServerConfig.CONFIG.collisionDetection.get()) {
+            AABB box = cart.getBoundingBox().move(desired);
+            // レール移動はバニラ同様、固体ブロック判定だけを見る
+            if (!cart.level().noCollision(cart, box)) {
+                return new CollisionResult(Vec3.ZERO, true);
+            }
+            List<Entity> hits = cart.level().getEntities(cart, box.inflate(0.05D), other ->
+                    other.isAlive()
+                            && other.isPickable()
+                            && !cart.hasPassenger(other)
+                            && other != cart.getVehicle()
+                            && !sameTrain(cart, other)
+            );
+            if (!hits.isEmpty()) {
+                return new CollisionResult(Vec3.ZERO, true);
+            }
         }
-        return new CollisionResult(applied, blocked);
+        cart.setPos(planned.x, planned.y, planned.z);
+        return new CollisionResult(desired, false);
+    }
+
+    private static boolean sameTrain(Entity cart, Entity other) {
+        if (cart instanceof ShinMineCartEntity shin) {
+            return CartCoupling.sameConsist(shin, other);
+        }
+        return false;
     }
 }

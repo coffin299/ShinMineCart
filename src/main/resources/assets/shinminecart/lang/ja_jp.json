@@ -8,8 +8,15 @@
   "hud.shinminecart.mode.auto": "自動",
   "hud.shinminecart.mode.manual": "手動",
   "hud.shinminecart.mascon": "マスコン",
-  "hud.shinminecart.mascon.hint": "W/S 段 / Space 緊急",
+  "hud.shinminecart.mascon.hint": "W/S 段 / R 後退 / Space 緊急",
   "hud.shinminecart.emergency": "非常: %s",
+  "hud.shinminecart.reverse": "後退: %s",
+  "hud.shinminecart.heading": "進行: %s",
+  "hud.shinminecart.dir.north": "北 / -Z",
+  "hud.shinminecart.dir.south": "南 / +Z",
+  "hud.shinminecart.dir.east": "東 / +X",
+  "hud.shinminecart.dir.west": "西 / -X",
+  "hud.shinminecart.consist": "連結: %s両",
   "hud.shinminecart.cruise": "巡航: %s",
   "hud.shinminecart.accel": "加速: %s",
   "hud.shinminecart.rail": "レール: %s",
@@ -27,5 +34,6 @@
   "config.shinminecart.server": "ShinMineCart サーバー設定",
   "config.shinminecart.client": "ShinMineCart クライアント設定",
   "key.shinminecart.toggle_drive": "自動巡航 / 手動切替",
+  "key.shinminecart.toggle_reverse": "リバース切替",
   "key.categories.shinminecart": "ShinMineCart"
 }

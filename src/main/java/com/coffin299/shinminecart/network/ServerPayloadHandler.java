@@ -64,4 +64,20 @@ public final class ServerPayloadHandler {
             cart.setEmergencyBrakeHeld(payload.held());
         });
     }
+
+    public static void handleReverse(C2SToggleReversePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) {
+                return;
+            }
+            Entity vehicle = player.getVehicle();
+            if (!(vehicle instanceof ShinMineCartEntity cart)) {
+                return;
+            }
+            if (cart.getId() != payload.entityId() || !cart.hasPassenger(player)) {
+                return;
+            }
+            cart.toggleReverse();
+        });
+    }
 }

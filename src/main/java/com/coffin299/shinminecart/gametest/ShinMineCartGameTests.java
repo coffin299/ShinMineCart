@@ -44,6 +44,8 @@ public final class ShinMineCartGameTests {
         );
         helper.getLevel().addFreshEntity(cart);
         helper.assertTrue(cart.isAlive(), "cart not alive");
+        helper.assertTrue(cart.driveSpeed() < 0.01D, "placed cart is moving");
+        helper.assertTrue(cart.masconNotch() == 0, "placed notch is not zero");
         helper.succeed();
     }
 
@@ -157,6 +159,75 @@ public final class ShinMineCartGameTests {
         helper.getLevel().addFreshEntity(cartB);
         helper.assertTrue(cartA.getId() != cartB.getId(), "carts share id");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void slopeCanBeClimbed(GameTestHelper helper) {
+        for (int z = 0; z < 4; z++) {
+            helper.setBlock(new BlockPos(1, 1, z), Blocks.STONE);
+            helper.setBlock(new BlockPos(1, 2, z), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
+        }
+        helper.setBlock(new BlockPos(1, 1, 4), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 2, 4), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.ASCENDING_SOUTH));
+        helper.setBlock(new BlockPos(1, 2, 5), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 3, 5), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
+        helper.setBlock(new BlockPos(1, 3, 6), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
+        helper.setBlock(new BlockPos(1, 2, 6), Blocks.STONE);
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(helper.getLevel(), rail.getX() + 0.5D, rail.getY() + 0.1D, rail.getZ() + 0.5D);
+        helper.getLevel().addFreshEntity(cart);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(cart), "player could not ride");
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
+        cart.setMasconNotch(2);
+        cart.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D));
+        double startY = cart.getY();
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(cart.getY() > startY + 0.6D, "cart did not climb slope, y=" + cart.getY());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void reverseMovesBackward(GameTestHelper helper) {
+        layStraightRails(helper, 24);
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 8));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(helper.getLevel(), rail.getX() + 0.5D, rail.getY() + 0.1D, rail.getZ() + 0.5D);
+        helper.getLevel().addFreshEntity(cart);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(cart), "player could not ride");
+        cart.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D));
+        cart.setReverse(true);
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
+        cart.setMasconNotch(2);
+        double startZ = cart.getZ();
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(cart.getZ() < startZ - 0.5D, "reverse did not move backward, z=" + cart.getZ());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void coupledCartFollows(GameTestHelper helper) {
+        layStraightRails(helper, 24);
+        BlockPos a = helper.absolutePos(new BlockPos(1, 2, 4));
+        BlockPos b = helper.absolutePos(new BlockPos(1, 2, 5));
+        ShinMineCartEntity lead = ShinMineCartEntity.create(helper.getLevel(), a.getX() + 0.5D, a.getY() + 0.1D, a.getZ() + 0.5D);
+        ShinMineCartEntity follow = ShinMineCartEntity.create(helper.getLevel(), b.getX() + 0.5D, b.getY() + 0.1D, b.getZ() + 0.5D);
+        helper.getLevel().addFreshEntity(lead);
+        helper.getLevel().addFreshEntity(follow);
+        lead.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D));
+        follow.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D));
+        helper.assertTrue(com.coffin299.shinminecart.physics.CartCoupling.toggleCouple(lead, follow), "couple failed");
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(lead), "player could not ride");
+        lead.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
+        lead.setMasconNotch(2);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(lead.consistSize() == 2, "consist size " + lead.consistSize());
+            helper.assertTrue(follow.getZ() > a.getZ() + 0.4D, "follower did not move, z=" + follow.getZ());
+            helper.succeed();
+        });
     }
 
     private static void layStraightRails(GameTestHelper helper, int length) {

@@ -5,6 +5,7 @@ import com.coffin299.shinminecart.entity.ShinMineCartEntity;
 import com.coffin299.shinminecart.network.C2SEmergencyBrakePayload;
 import com.coffin299.shinminecart.network.C2SMasconNotchPayload;
 import com.coffin299.shinminecart.network.C2SToggleDriveModePayload;
+import com.coffin299.shinminecart.network.C2SToggleReversePayload;
 import com.coffin299.shinminecart.physics.DriveMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -44,6 +45,10 @@ public final class CartInputHandler {
         while (CartKeyMappings.TOGGLE_DRIVE_MODE.consumeClick()) {
             // 切替要求だけ送り、速度はサーバーが決める
             PacketDistributor.sendToServer(new C2SToggleDriveModePayload(cart.getId()));
+        }
+        while (CartKeyMappings.TOGGLE_REVERSE.consumeClick()) {
+            // リバース切替もサーバー権威で行う
+            PacketDistributor.sendToServer(new C2SToggleReversePayload(cart.getId()));
         }
         if (cart.driveMode() != DriveMode.MANUAL) {
             return;

@@ -43,12 +43,14 @@ public final class CartHudOverlay {
         float accel = payload != null ? payload.acceleration() : (float) cart.driveAcceleration();
         DriveMode mode = payload != null ? DriveMode.byId(payload.driveMode()) : cart.driveMode();
         boolean emergency = payload != null ? payload.emergencyBrake() : cart.emergencyBrake();
+        boolean reverse = payload != null ? payload.reverse() : cart.reverse();
+        int consist = payload != null ? payload.consistSize() : cart.consistSize();
 
         float scale = ClientConfig.CONFIG.hudScale.get().floatValue();
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        int boxWidth = 150;
-        int boxHeight = 102;
+        int boxWidth = 160;
+        int boxHeight = 138;
         int x = switch (ClientConfig.CONFIG.hudPosition.get()) {
             case BOTTOM_RIGHT, TOP_RIGHT -> width - (int) (boxWidth * scale) - 8;
             case BOTTOM_LEFT, TOP_LEFT -> 8;
@@ -92,6 +94,18 @@ public final class CartHudOverlay {
                 "hud.shinminecart.emergency",
                 Component.translatable(emergency ? "hud.shinminecart.on" : "hud.shinminecart.off")
         ), 6, line, emergency ? 0xFF5555 : 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable(
+                "hud.shinminecart.reverse",
+                Component.translatable(reverse ? "hud.shinminecart.on" : "hud.shinminecart.off")
+        ), 6, line, reverse ? 0xFFD24A : 0xFFFFFF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable(
+                "hud.shinminecart.heading",
+                headingLabel(cart)
+        ), 6, line, 0xA0E8FF, false);
+        line += 12;
+        graphics.drawString(font, Component.translatable("hud.shinminecart.consist", consist), 6, line, 0xFFFFFF, false);
         graphics.pose().popPose();
     }
 
@@ -100,6 +114,14 @@ public final class CartHudOverlay {
             return String.format("%.1f km/h", blocksPerSecond * 3.6F);
         }
         return String.format("%.1f blocks/s", blocksPerSecond);
+    }
+
+    private static String headingLabel(ShinMineCartEntity cart) {
+        var travel = cart.travelHeading();
+        if (Math.abs(travel.x) > Math.abs(travel.z)) {
+            return Component.translatable(travel.x >= 0.0D ? "hud.shinminecart.dir.east" : "hud.shinminecart.dir.west").getString();
+        }
+        return Component.translatable(travel.z >= 0.0D ? "hud.shinminecart.dir.south" : "hud.shinminecart.dir.north").getString();
     }
 
     private static String stateKey(DriveState state) {

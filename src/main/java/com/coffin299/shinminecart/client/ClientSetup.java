@@ -3,7 +3,6 @@ package com.coffin299.shinminecart.client;
 import com.coffin299.shinminecart.ShinMineCart;
 import com.coffin299.shinminecart.registry.ModEntities;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.MinecartRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -24,7 +23,7 @@ public final class ClientSetup {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(
                 ModEntities.SHIN_MINECART.get(),
-                context -> new MinecartRenderer<>(context, ModelLayers.MINECART)
+                context -> new ShinMineCartRenderer(context, ModelLayers.MINECART)
         );
     }
 
@@ -43,5 +42,6 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(CartKeyMappings.TOGGLE_DRIVE_MODE);
+        event.register(CartKeyMappings.TOGGLE_REVERSE);
     }
 }

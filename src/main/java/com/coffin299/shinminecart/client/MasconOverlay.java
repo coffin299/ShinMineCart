@@ -42,7 +42,7 @@ public final class MasconOverlay {
         float speed = payload != null ? payload.speed() : (float) cart.driveSpeed();
 
         float scale = ClientConfig.CONFIG.hudScale.get().floatValue();
-        int panelWidth = 72;
+        int panelWidth = 118;
         int panelHeight = 168;
         int x = 8;
         int y = Math.max(8, (graphics.guiHeight() - (int) (panelHeight * scale)) / 2);
@@ -78,7 +78,7 @@ public final class MasconOverlay {
         graphics.fill(railX - 4, handleY - 4, railX + 20, handleY + 4, 0xFFE0A020);
         graphics.fill(railX - 2, handleY - 2, railX + 18, handleY + 2, 0xFFFFD060);
 
-        graphics.drawString(font, Component.translatable("hud.shinminecart.mascon.hint"), 8, 148, 0xAAAAAA, false);
+        graphics.drawString(font, Component.translatable("hud.shinminecart.mascon.hint"), 4, 148, 0xAAAAAA, false);
         if (payload != null ? payload.emergencyBrake() : cart.emergencyBrake()) {
             graphics.drawString(font, Component.translatable("hud.shinminecart.state.emergency"), 8, 136, 0xFF5555, false);
         }
