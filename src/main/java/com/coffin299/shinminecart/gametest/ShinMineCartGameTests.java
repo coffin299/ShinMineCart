@@ -236,9 +236,10 @@ public final class ShinMineCartGameTests {
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         helper.assertTrue(player.startRiding(cart), "player could not ride");
         cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
-        cart.setMasconNotch(2);
+        // N4 = 16 b/s（0,2,4,8,16...）
+        cart.setMasconNotch(4);
         helper.runAfterDelay(20, () -> {
-            helper.assertTrue(cart.masconNotch() == 2, "notch changed");
+            helper.assertTrue(cart.masconNotch() == 4, "notch changed");
             helper.assertTrue(cart.driveSpeed() > 1.0D, "mascon did not accelerate, speed=" + cart.driveSpeed());
             helper.assertTrue(cart.driveSpeed() <= 16.05D, "mascon exceeded notch target, speed=" + cart.driveSpeed());
             helper.succeed();
@@ -292,7 +293,7 @@ public final class ShinMineCartGameTests {
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         helper.assertTrue(player.startRiding(cart), "player could not ride");
         cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
-        cart.setMasconNotch(2);
+        cart.setMasconNotch(4);
         cart.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D));
         double startY = cart.getY();
         helper.runAfterDelay(30, () -> {
@@ -311,7 +312,7 @@ public final class ShinMineCartGameTests {
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         helper.assertTrue(player.startRiding(cart), "player could not ride");
         cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
-        cart.setMasconNotch(2);
+        cart.setMasconNotch(4);
         cart.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, -1.0D));
         double startY = cart.getY();
         double startZ = cart.getZ();
@@ -334,7 +335,7 @@ public final class ShinMineCartGameTests {
         cart.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, 1.0D));
         cart.setReverse(true);
         cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
-        cart.setMasconNotch(2);
+        cart.setMasconNotch(4);
         double startZ = cart.getZ();
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(cart.getZ() < startZ - 0.5D, "reverse did not move backward, z=" + cart.getZ());
@@ -430,7 +431,7 @@ public final class ShinMineCartGameTests {
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         helper.assertTrue(player.startRiding(lead), "player could not ride");
         lead.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
-        lead.setMasconNotch(2);
+        lead.setMasconNotch(4);
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(lead.consistSize() == 2, "consist size " + lead.consistSize());
             helper.assertTrue(follow.getZ() > a.getZ() + 0.4D, "follower did not move, z=" + follow.getZ());

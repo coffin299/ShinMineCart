@@ -68,10 +68,13 @@ public final class MasconOverlay {
 
         for (int i = 0; i <= maxNotch; i++) {
             int notchY = railBottom - (int) ((i / (float) maxNotch) * railHeight);
-            int tickColor = i % 4 == 0 ? 0xFFCCCCCC : 0xFF777777;
+            boolean labeled = Mascon.labelNotch(i);
+            int tickColor = labeled ? 0xFFCCCCCC : 0xFF777777;
             graphics.fill(railX - 6, notchY, railX + 22, notchY + 1, tickColor);
-            if (i % 4 == 0) {
-                graphics.drawString(font, String.valueOf(i * Mascon.STEP), railX + 24, notchY - 3, 0xBBBBBB, false);
+            if (labeled) {
+                // 段ごとの目標速度を目盛に出す
+                int labelSpeed = (int) Math.round(Mascon.targetSpeed(i));
+                graphics.drawString(font, String.valueOf(labelSpeed), railX + 24, notchY - 3, 0xBBBBBB, false);
             }
         }
 
