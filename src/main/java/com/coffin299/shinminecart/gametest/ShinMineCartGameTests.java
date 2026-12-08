@@ -66,6 +66,59 @@ public final class ShinMineCartGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 80)
+    public static void callBlockMovesCoupledConsist(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 2, 1), ModBlocks.STABLING_RAIL.get());
+        helper.setBlock(new BlockPos(1, 1, 2), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 2, 2), ModBlocks.STABLING_RAIL.get());
+        helper.setBlock(new BlockPos(4, 1, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(4, 2, 1), ModBlocks.STATION_RAIL.get());
+        helper.setBlock(new BlockPos(4, 1, 2), Blocks.STONE);
+        helper.setBlock(new BlockPos(4, 2, 2), ModBlocks.STATION_RAIL.get());
+        helper.setBlock(new BlockPos(3, 2, 1), ModBlocks.CALL_BLOCK.get());
+        BlockPos stablingA = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos stablingB = helper.absolutePos(new BlockPos(1, 2, 2));
+        BlockPos stationA = helper.absolutePos(new BlockPos(4, 2, 1));
+        BlockPos stationB = helper.absolutePos(new BlockPos(4, 2, 2));
+        BlockPos callPos = helper.absolutePos(new BlockPos(3, 2, 1));
+        ShinMineCartEntity lead = ShinMineCartEntity.create(
+                helper.getLevel(),
+                stablingA.getX() + 0.5D,
+                stablingA.getY() + 0.1D,
+                stablingA.getZ() + 0.5D
+        );
+        ShinMineCartEntity follow = ShinMineCartEntity.create(
+                helper.getLevel(),
+                stablingB.getX() + 0.5D,
+                stablingB.getY() + 0.1D,
+                stablingB.getZ() + 0.5D
+        );
+        helper.getLevel().addFreshEntity(lead);
+        helper.getLevel().addFreshEntity(follow);
+        helper.assertTrue(
+                com.coffin299.shinminecart.physics.CartCoupling.toggleCouple(lead, follow),
+                "couple failed before call"
+        );
+        helper.assertTrue(
+                CallService.callCartToStation(helper.getLevel(), callPos).success(),
+                "coupled call failed"
+        );
+        boolean leadOnStation =
+                lead.distanceToSqr(stationA.getX() + 0.5D, lead.getY(), stationA.getZ() + 0.5D) < 1.0D
+                        || lead.distanceToSqr(stationB.getX() + 0.5D, lead.getY(), stationB.getZ() + 0.5D) < 1.0D;
+        boolean followOnStation =
+                follow.distanceToSqr(stationA.getX() + 0.5D, follow.getY(), stationA.getZ() + 0.5D) < 1.0D
+                        || follow.distanceToSqr(stationB.getX() + 0.5D, follow.getY(), stationB.getZ() + 0.5D) < 1.0D;
+        helper.assertTrue(leadOnStation, "lead not on station, pos=" + lead.position());
+        helper.assertTrue(followOnStation, "follow not on station, pos=" + follow.position());
+        helper.assertTrue(
+                com.coffin299.shinminecart.physics.CartCoupling.sameConsist(lead, follow),
+                "consist uncoupled by call"
+        );
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
     public static void returnCartGoesToHomeStabling(GameTestHelper helper) {
         helper.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
         helper.setBlock(new BlockPos(1, 2, 1), ModBlocks.STABLING_RAIL.get());

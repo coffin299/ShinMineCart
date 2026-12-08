@@ -2,6 +2,7 @@ package com.coffin299.shinminecart.block;
 
 import com.coffin299.shinminecart.config.ServerConfig;
 import com.coffin299.shinminecart.entity.ShinMineCartEntity;
+import com.coffin299.shinminecart.physics.CartCoupling;
 import com.coffin299.shinminecart.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -134,8 +135,9 @@ public class CallBlockEntity extends BlockEntity {
             return;
         }
         ShinMineCartEntity active = cart.get();
+        // 連結編成は先頭基準で駅上・未使用を判定する
         boolean onStation = CallService.findStationUnder(level, active).isPresent();
-        boolean unused = !active.isVehicle() && active.driveSpeed() < 0.2D;
+        boolean unused = !CartCoupling.consistOccupied(active) && active.driveSpeed() < 0.2D;
         if (!onStation || !unused) {
             // 乗車中・走行中はカウントをリセットする
             this.unusedIdleTicks = 0;
