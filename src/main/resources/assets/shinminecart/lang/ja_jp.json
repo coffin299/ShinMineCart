@@ -9,6 +9,8 @@
   "hud.shinminecart.mode.manual": "手動",
   "hud.shinminecart.mascon": "マスコン",
   "hud.shinminecart.mascon.hint": "W/S 段 / R 後退 / Space 緊急",
+  "hud.shinminecart.mascon.display_only": "表示のみ / 操作不可",
+  "hud.shinminecart.drive_end_only": "中間車は操作できません",
   "hud.shinminecart.emergency": "非常: %s",
   "hud.shinminecart.reverse": "後退: %s",
   "hud.shinminecart.heading": "進行: %s",

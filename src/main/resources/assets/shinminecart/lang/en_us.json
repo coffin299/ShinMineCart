@@ -9,6 +9,8 @@
   "hud.shinminecart.mode.manual": "Manual",
   "hud.shinminecart.mascon": "Mascon",
   "hud.shinminecart.mascon.hint": "W/S notch / R reverse / Space EB",
+  "hud.shinminecart.mascon.display_only": "Display only / no control",
+  "hud.shinminecart.drive_end_only": "No controls on middle cars",
   "hud.shinminecart.emergency": "EB: %s",
   "hud.shinminecart.reverse": "Reverse: %s",
   "hud.shinminecart.heading": "Travel: %s",

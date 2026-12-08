@@ -163,16 +163,7 @@ public final class ShinMineCartGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void slopeCanBeClimbed(GameTestHelper helper) {
-        for (int z = 0; z < 4; z++) {
-            helper.setBlock(new BlockPos(1, 1, z), Blocks.STONE);
-            helper.setBlock(new BlockPos(1, 2, z), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
-        }
-        helper.setBlock(new BlockPos(1, 1, 4), Blocks.STONE);
-        helper.setBlock(new BlockPos(1, 2, 4), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.ASCENDING_SOUTH));
-        helper.setBlock(new BlockPos(1, 2, 5), Blocks.STONE);
-        helper.setBlock(new BlockPos(1, 3, 5), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
-        helper.setBlock(new BlockPos(1, 3, 6), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
-        helper.setBlock(new BlockPos(1, 2, 6), Blocks.STONE);
+        laySlopeRails(helper);
         BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 1));
         ShinMineCartEntity cart = ShinMineCartEntity.create(helper.getLevel(), rail.getX() + 0.5D, rail.getY() + 0.1D, rail.getZ() + 0.5D);
         helper.getLevel().addFreshEntity(cart);
@@ -184,6 +175,28 @@ public final class ShinMineCartGameTests {
         double startY = cart.getY();
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(cart.getY() > startY + 0.6D, "cart did not climb slope, y=" + cart.getY());
+            helper.assertTrue(cart.driveSpeed() > 0.5D, "cart stopped on slope, speed=" + cart.driveSpeed());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void slopeCanBeDescended(GameTestHelper helper) {
+        laySlopeRails(helper);
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 3, 6));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(helper.getLevel(), rail.getX() + 0.5D, rail.getY() + 0.1D, rail.getZ() + 0.5D);
+        helper.getLevel().addFreshEntity(cart);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(cart), "player could not ride");
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
+        cart.setMasconNotch(2);
+        cart.setHeading(new net.minecraft.world.phys.Vec3(0.0D, 0.0D, -1.0D));
+        double startY = cart.getY();
+        double startZ = cart.getZ();
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(cart.getY() < startY - 0.6D, "cart did not descend slope, y=" + cart.getY());
+            helper.assertTrue(cart.getZ() < startZ - 0.5D, "cart did not move north, z=" + cart.getZ());
+            helper.assertTrue(cart.driveSpeed() > 0.5D, "cart stopped while descending, speed=" + cart.driveSpeed());
             helper.succeed();
         });
     }
@@ -205,6 +218,51 @@ public final class ShinMineCartGameTests {
             helper.assertTrue(cart.getZ() < startZ - 0.5D, "reverse did not move backward, z=" + cart.getZ());
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void boardingResetsMasconToZero(GameTestHelper helper) {
+        layStraightRails(helper, 8);
+        BlockPos rail = helper.absolutePos(new BlockPos(1, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(helper.getLevel(), rail.getX() + 0.5D, rail.getY() + 0.1D, rail.getZ() + 0.5D);
+        helper.getLevel().addFreshEntity(cart);
+        cart.setMasconNotch(4);
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.AUTO);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(cart), "player could not ride");
+        helper.assertTrue(cart.masconNotch() == 0, "boarding did not reset mascon");
+        helper.assertTrue(cart.driveMode() == com.coffin299.shinminecart.physics.DriveMode.MANUAL, "boarding did not force manual");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void middleCartCannotAdjustMascon(GameTestHelper helper) {
+        layStraightRails(helper, 16);
+        BlockPos a = helper.absolutePos(new BlockPos(1, 2, 3));
+        BlockPos b = helper.absolutePos(new BlockPos(1, 2, 4));
+        BlockPos c = helper.absolutePos(new BlockPos(1, 2, 5));
+        ShinMineCartEntity front = ShinMineCartEntity.create(helper.getLevel(), a.getX() + 0.5D, a.getY() + 0.1D, a.getZ() + 0.5D);
+        ShinMineCartEntity middle = ShinMineCartEntity.create(helper.getLevel(), b.getX() + 0.5D, b.getY() + 0.1D, b.getZ() + 0.5D);
+        ShinMineCartEntity rear = ShinMineCartEntity.create(helper.getLevel(), c.getX() + 0.5D, c.getY() + 0.1D, c.getZ() + 0.5D);
+        helper.getLevel().addFreshEntity(front);
+        helper.getLevel().addFreshEntity(middle);
+        helper.getLevel().addFreshEntity(rear);
+        helper.assertTrue(com.coffin299.shinminecart.physics.CartCoupling.toggleCouple(front, middle), "front-middle couple failed");
+        helper.assertTrue(com.coffin299.shinminecart.physics.CartCoupling.toggleCouple(middle, rear), "middle-rear couple failed");
+        helper.assertTrue(middle.canOperateDrive() == false, "middle should not drive");
+        helper.assertTrue(front.canOperateDrive(), "front should drive");
+        helper.assertTrue(rear.canOperateDrive(), "rear should drive");
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.assertTrue(player.startRiding(middle), "player could not ride middle");
+        middle.adjustMasconNotch(1);
+        middle.setEmergencyBrakeHeld(true);
+        middle.toggleReverse();
+        middle.toggleDriveMode();
+        helper.assertTrue(middle.masconNotch() == 0, "middle mascon changed");
+        helper.assertTrue(!middle.emergencyBrake(), "middle emergency allowed");
+        helper.assertTrue(!middle.reverse(), "middle reverse allowed");
+        helper.assertTrue(middle.driveMode() == com.coffin299.shinminecart.physics.DriveMode.MANUAL, "middle mode changed");
+        helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 80)
@@ -238,5 +296,18 @@ public final class ShinMineCartGameTests {
                     Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH)
             );
         }
+    }
+
+    private static void laySlopeRails(GameTestHelper helper) {
+        for (int z = 0; z < 4; z++) {
+            helper.setBlock(new BlockPos(1, 1, z), Blocks.STONE);
+            helper.setBlock(new BlockPos(1, 2, z), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
+        }
+        helper.setBlock(new BlockPos(1, 1, 4), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 2, 4), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.ASCENDING_SOUTH));
+        helper.setBlock(new BlockPos(1, 2, 5), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 3, 5), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
+        helper.setBlock(new BlockPos(1, 2, 6), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 3, 6), Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.NORTH_SOUTH));
     }
 }

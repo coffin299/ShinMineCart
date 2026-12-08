@@ -225,17 +225,31 @@ public final class CartCoupling {
     }
 
     /**
-     * 編成の制御車を選ぶ。乗車中の車両を優先する。
+     * 編成の制御車を選ぶ。運転可能な端の乗車車両を優先する。
      */
     public static ShinMineCartEntity controlCart(ShinMineCartEntity any) {
         ShinMineCartEntity fallback = any;
+        ShinMineCartEntity firstOccupied = null;
         for (ShinMineCartEntity member : chain(any)) {
             if (member.isVehicle()) {
-                return member;
+                if (firstOccupied == null) {
+                    firstOccupied = member;
+                }
+                // 先端・終端の乗車車両があればそれを制御車にする
+                if (member.canOperateDrive()) {
+                    return member;
+                }
             }
             fallback = member;
         }
-        return fallback;
+        return firstOccupied != null ? firstOccupied : fallback;
+    }
+
+    /**
+     * 先端または終端なら運転操作できる。
+     */
+    public static boolean isDriveEnd(ShinMineCartEntity cart) {
+        return cart.coupledPositive() == null || cart.coupledNegative() == null;
     }
 
     public static boolean consistOccupied(ShinMineCartEntity any) {

@@ -241,8 +241,27 @@ public class ShinMineCartEntity extends AbstractMinecart {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        // 複数人乗車。初期値は 2 人。
-        return this.getPassengers().size() < 2;
+        // 1 両あたり乗員は 1 人まで。
+        return this.getPassengers().isEmpty();
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (!this.level().isClientSide && passenger instanceof Player) {
+            // 乗車直後は必ず手動マスコン 0 から始める
+            this.driveMode = DriveMode.MANUAL;
+            this.masconNotch = 0;
+            this.emergencyBrake = false;
+            this.syncDriveData();
+        }
+    }
+
+    /**
+     * 加速減速は編成の先端と終端だけ。
+     */
+    public boolean canOperateDrive() {
+        return CartCoupling.isDriveEnd(this);
     }
 
     @Override
@@ -383,10 +402,10 @@ public class ShinMineCartEntity extends AbstractMinecart {
     }
 
     /**
-     * 乗車中だけモードを反転する。
+     * 乗車中だけモードを反転する。端の車両のみ。
      */
     public void toggleDriveMode() {
-        if (!this.isVehicle()) {
+        if (!this.isVehicle() || !this.canOperateDrive()) {
             return;
         }
         this.driveMode = this.driveMode.toggle();
@@ -406,10 +425,10 @@ public class ShinMineCartEntity extends AbstractMinecart {
     }
 
     /**
-     * 手動時だけノッチを増減する。
+     * 手動時だけノッチを増減する。端の車両のみ。
      */
     public void adjustMasconNotch(int delta) {
-        if (this.driveMode != DriveMode.MANUAL || !this.isVehicle() || this.emergencyBrake) {
+        if (this.driveMode != DriveMode.MANUAL || !this.isVehicle() || this.emergencyBrake || !this.canOperateDrive()) {
             return;
         }
         if (delta != 1 && delta != -1) {
@@ -428,10 +447,10 @@ public class ShinMineCartEntity extends AbstractMinecart {
     }
 
     /**
-     * 乗車中の緊急停止。開始時はマスコンを 0 に落とす。
+     * 乗車中の緊急停止。端の車両のみ。開始時はマスコンを 0 に落とす。
      */
     public void setEmergencyBrakeHeld(boolean held) {
-        if (!this.isVehicle()) {
+        if (!this.isVehicle() || !this.canOperateDrive()) {
             this.emergencyBrake = false;
             return;
         }
@@ -451,10 +470,10 @@ public class ShinMineCartEntity extends AbstractMinecart {
     }
 
     /**
-     * 低速時だけ進行方向を反転する。
+     * 低速時だけ進行方向を反転する。端の車両のみ。
      */
     public void toggleReverse() {
-        if (!this.isVehicle() || this.driveSpeed > 1.0D) {
+        if (!this.isVehicle() || !this.canOperateDrive() || this.driveSpeed > 1.0D) {
             return;
         }
         this.reverse = !this.reverse;

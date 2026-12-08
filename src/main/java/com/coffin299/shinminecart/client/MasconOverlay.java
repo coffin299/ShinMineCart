@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 
 /**
- * 手動運転時の左側マスコン GUI。
+ * 左側マスコン GUI。端は操作、中間車は表示のみ。
  */
 public final class MasconOverlay {
     private MasconOverlay() {
@@ -31,8 +31,9 @@ public final class MasconOverlay {
         }
         CartStatusPayload payload = ClientCartStatus.get(cart.getId());
         DriveMode mode = payload != null ? DriveMode.byId(payload.driveMode()) : cart.driveMode();
-        if (mode != DriveMode.MANUAL) {
-            // 手動時だけマスコンを出す
+        boolean canOperate = cart.canOperateDrive();
+        if (canOperate && mode != DriveMode.MANUAL) {
+            // 端の運転席は手動時だけマスコンを出す
             return;
         }
 
@@ -56,7 +57,7 @@ public final class MasconOverlay {
         Font font = minecraft.font;
         graphics.drawString(font, Component.translatable("hud.shinminecart.mascon"), 8, 6, 0xFFD24A, false);
         graphics.drawString(font, "N" + notch, 8, 18, 0xFFFFFF, false);
-        graphics.drawString(font, formatTarget(target), 8, 30, 0xA0E8FF, false);
+        graphics.drawString(font, formatSpeed(target), 8, 30, 0xA0E8FF, false);
 
         int railX = 28;
         int railTop = 48;
@@ -75,18 +76,25 @@ public final class MasconOverlay {
         }
 
         int handleY = railBottom - (int) ((notch / (float) maxNotch) * railHeight);
-        graphics.fill(railX - 4, handleY - 4, railX + 20, handleY + 4, 0xFFE0A020);
-        graphics.fill(railX - 2, handleY - 2, railX + 18, handleY + 2, 0xFFFFD060);
+        // 中間車は表示専用なのでハンドル色を抑える
+        int handleOuter = canOperate ? 0xFFE0A020 : 0xFF777777;
+        int handleInner = canOperate ? 0xFFFFD060 : 0xFFAAAAAA;
+        graphics.fill(railX - 4, handleY - 4, railX + 20, handleY + 4, handleOuter);
+        graphics.fill(railX - 2, handleY - 2, railX + 18, handleY + 2, handleInner);
 
-        graphics.drawString(font, Component.translatable("hud.shinminecart.mascon.hint"), 4, 148, 0xAAAAAA, false);
+        if (canOperate) {
+            graphics.drawString(font, Component.translatable("hud.shinminecart.mascon.hint"), 4, 148, 0xAAAAAA, false);
+        } else {
+            graphics.drawString(font, Component.translatable("hud.shinminecart.mascon.display_only"), 4, 148, 0xFF8888, false);
+        }
         if (payload != null ? payload.emergencyBrake() : cart.emergencyBrake()) {
             graphics.drawString(font, Component.translatable("hud.shinminecart.state.emergency"), 8, 136, 0xFF5555, false);
         }
-        graphics.drawString(font, formatTarget(speed), 8, 158, 0xFFFFFF, false);
+        graphics.drawString(font, formatSpeed(speed), 8, 158, 0xFFFFFF, false);
         graphics.pose().popPose();
     }
 
-    private static String formatTarget(float blocksPerSecond) {
+    private static String formatSpeed(float blocksPerSecond) {
         if (ClientConfig.CONFIG.speedUnit.get() == ClientConfig.SpeedUnit.KILOMETERS_PER_HOUR) {
             return String.format("%.0f km/h", blocksPerSecond * 3.6F);
         }

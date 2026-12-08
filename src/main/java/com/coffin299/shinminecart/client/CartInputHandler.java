@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Ctrl による自動巡航と手動の切替入力。クライアント専用。
+ * 運転入力。クライアント専用。中間車では何もしない。
  */
 @EventBusSubscriber(modid = ShinMineCart.MOD_ID, value = Dist.CLIENT)
 public final class CartInputHandler {
@@ -34,6 +34,19 @@ public final class CartInputHandler {
         Entity vehicle = minecraft.player.getVehicle();
         if (!(vehicle instanceof ShinMineCartEntity cart)) {
             lastEmergencyHeld = false;
+            return;
+        }
+        if (!cart.canOperateDrive()) {
+            // 中間車では全運転操作を無効化する
+            lastEmergencyHeld = false;
+            while (CartKeyMappings.TOGGLE_DRIVE_MODE.consumeClick()) {
+            }
+            while (CartKeyMappings.TOGGLE_REVERSE.consumeClick()) {
+            }
+            while (minecraft.options.keyUp.consumeClick()) {
+            }
+            while (minecraft.options.keyDown.consumeClick()) {
+            }
             return;
         }
         boolean emergencyHeld = minecraft.options.keyJump.isDown();

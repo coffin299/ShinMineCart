@@ -35,16 +35,18 @@ public final class RailPathAnalyzer {
      */
     public static Optional<BlockPos> findRail(Level level, Vec3 pos) {
         BlockPos base = BlockPos.containing(pos.x, pos.y, pos.z);
-        if (isRail(level, base)) {
-            return Optional.of(base);
-        }
-        BlockPos below = base.below();
-        if (isRail(level, below)) {
-            return Optional.of(below);
-        }
-        BlockPos above = base.above();
-        if (isRail(level, above)) {
-            return Optional.of(above);
+        // 坂の上下遷移で Y がずれるため近傍を広く探す
+        BlockPos[] candidates = new BlockPos[]{
+                base,
+                base.below(),
+                base.above(),
+                base.below(2),
+                base.above(2)
+        };
+        for (BlockPos candidate : candidates) {
+            if (isRail(level, candidate)) {
+                return Optional.of(candidate);
+            }
         }
         return Optional.empty();
     }
@@ -110,8 +112,8 @@ public final class RailPathAnalyzer {
         Vec3 next = sample.snapped().add(tangent.scale(distance));
         Optional<BlockPos> currentRail = findRail(level, sample.snapped());
         Optional<BlockPos> nextRail = findRail(level, next);
-        if (currentRail.isPresent() && nextRail.isEmpty()) {
-            // ブロック境界で次レールを出口方向から探す
+        if (currentRail.isPresent() && (nextRail.isEmpty() || shouldPreferNeighbor(sample, nextRail.get(), tangent))) {
+            // ブロック境界や坂の上下で次レールを出口方向から探す
             BlockPos exit = neighborRail(level, currentRail.get(), sample.shape(), tangent, cart);
             if (exit != null) {
                 nextRail = Optional.of(exit);
@@ -125,6 +127,28 @@ public final class RailPathAnalyzer {
             return snapToRail(at, shape, next, nextTangent);
         }
         return next;
+    }
+
+    /**
+     * 坂の端では同じレールに張り付かず、隣接へ移す。
+     */
+    private static boolean shouldPreferNeighbor(RailSample sample, BlockPos nextRail, Vec3 tangent) {
+        if (!sample.shape().isAscending() || !nextRail.equals(sample.railPos())) {
+            return false;
+        }
+        Vec3 local = sample.snapped().subtract(sample.railPos().getX(), sample.railPos().getY(), sample.railPos().getZ());
+        double progress = switch (sample.shape()) {
+            case ASCENDING_EAST -> local.x;
+            case ASCENDING_WEST -> 1.0D - local.x;
+            case ASCENDING_NORTH -> 1.0D - local.z;
+            case ASCENDING_SOUTH -> local.z;
+            default -> 0.5D;
+        };
+        // 上りなら高端、下りなら低端で次レールを優先する
+        if (tangent.y > 0.0D) {
+            return progress >= 0.85D;
+        }
+        return progress <= 0.15D;
     }
 
     public static RailShape readShape(Level level, BlockPos pos, BlockState state, AbstractMinecart cart) {
@@ -309,20 +333,29 @@ public final class RailPathAnalyzer {
      */
     public static BlockPos neighborRail(Level level, BlockPos railPos, RailShape shape, Vec3 tangent, AbstractMinecart cart) {
         Direction dir = Direction.getNearest(tangent.x, 0.0D, tangent.z);
+        BlockPos ahead = railPos.relative(dir);
+        // 坂の出口は上下 1 段のレールも候補にする
         BlockPos[] candidates = new BlockPos[]{
-                railPos.relative(dir),
-                railPos.relative(dir).above(),
-                railPos.relative(dir).below()
+                ahead,
+                ahead.above(),
+                ahead.below(),
+                railPos.above(),
+                railPos.below()
         };
         BlockPos best = null;
         double bestScore = -1.0D;
+        Vec3 travel = tangent.lengthSqr() < 1.0E-6D ? defaultTangent(shape) : tangent.normalize();
         for (BlockPos candidate : candidates) {
-            if (!isRail(level, candidate)) {
+            if (!isRail(level, candidate) || candidate.equals(railPos)) {
                 continue;
             }
             RailShape nextShape = readShape(level, candidate, level.getBlockState(candidate), cart);
-            Vec3 nextTangent = tangentFor(nextShape, tangent, candidate, Vec3.atCenterOf(candidate));
-            double score = nextTangent.dot(tangent.normalize());
+            Vec3 nextTangent = tangentFor(nextShape, travel, candidate, Vec3.atCenterOf(candidate));
+            double score = nextTangent.dot(travel);
+            // 高さ差がある坂遷移は少し加点する
+            if (candidate.getY() != railPos.getY()) {
+                score += 0.05D;
+            }
             if (score > bestScore) {
                 bestScore = score;
                 best = candidate;
