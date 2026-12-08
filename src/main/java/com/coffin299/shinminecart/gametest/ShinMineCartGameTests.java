@@ -54,15 +54,50 @@ public final class ShinMineCartGameTests {
                 stabling.getZ() + 0.5D
         );
         helper.getLevel().addFreshEntity(cart);
-        helper.assertTrue(
-                CallService.callCartToStation(helper.getLevel(), callPos),
-                "call failed"
-        );
+        CallService.CallResult result = CallService.callCartToStation(helper.getLevel(), callPos);
+        helper.assertTrue(result.success(), "call failed");
         helper.assertTrue(
                 cart.distanceToSqr(station.getX() + 0.5D, cart.getY(), station.getZ() + 0.5D) < 1.0D,
                 "cart not on station, pos=" + cart.position()
         );
         helper.assertTrue(cart.masconNotch() == 0, "called cart notch not zero");
+        helper.assertTrue(stabling.equals(cart.homeStablingPos()), "home stabling not recorded");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void returnCartGoesToHomeStabling(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 2, 1), ModBlocks.STABLING_RAIL.get());
+        helper.setBlock(new BlockPos(4, 1, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(4, 2, 1), ModBlocks.STATION_RAIL.get());
+        helper.setBlock(new BlockPos(3, 2, 1), ModBlocks.CALL_BLOCK.get());
+        BlockPos stabling = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos station = helper.absolutePos(new BlockPos(4, 2, 1));
+        BlockPos callPos = helper.absolutePos(new BlockPos(3, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(
+                helper.getLevel(),
+                stabling.getX() + 0.5D,
+                stabling.getY() + 0.1D,
+                stabling.getZ() + 0.5D
+        );
+        helper.getLevel().addFreshEntity(cart);
+        helper.assertTrue(
+                CallService.callCartToStation(helper.getLevel(), callPos).success(),
+                "call failed before return"
+        );
+        helper.assertTrue(
+                CallService.returnCartToStabling(helper.getLevel(), cart, stabling, callPos),
+                "return failed"
+        );
+        helper.assertTrue(
+                cart.distanceToSqr(stabling.getX() + 0.5D, cart.getY(), stabling.getZ() + 0.5D) < 1.0D,
+                "cart not on home stabling, pos=" + cart.position()
+        );
+        helper.assertTrue(
+                cart.distanceToSqr(station.getX() + 0.5D, cart.getY(), station.getZ() + 0.5D) > 1.0D,
+                "cart still near station"
+        );
         helper.succeed();
     }
 

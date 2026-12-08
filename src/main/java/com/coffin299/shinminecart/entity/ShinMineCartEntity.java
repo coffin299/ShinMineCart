@@ -81,6 +81,8 @@ public class ShinMineCartEntity extends AbstractMinecart {
     private int masconInputLockTicks;
     // 未作動パワードレールまでの概算距離。無しは -1
     private double stopMarkerDistance = -1.0D;
+    // 呼び出し元の留置線座標。帰還時の優先先
+    private BlockPos homeStablingPos;
     private UUID coupledPositiveId;
     private UUID coupledNegativeId;
     private long consistHandledTick = Long.MIN_VALUE;
@@ -317,6 +319,14 @@ public class ShinMineCartEntity extends AbstractMinecart {
         if (this.coupledNegativeId != null) {
             tag.putUUID("CoupledNegative", this.coupledNegativeId);
         }
+        if (this.homeStablingPos != null) {
+            // 帰還先留置座標を永続化する
+            tag.putIntArray("HomeStabling", new int[]{
+                    this.homeStablingPos.getX(),
+                    this.homeStablingPos.getY(),
+                    this.homeStablingPos.getZ()
+            });
+        }
     }
 
     @Override
@@ -333,6 +343,13 @@ public class ShinMineCartEntity extends AbstractMinecart {
         this.reverse = tag.getBoolean("Reverse");
         this.coupledPositiveId = tag.hasUUID("CoupledPositive") ? tag.getUUID("CoupledPositive") : null;
         this.coupledNegativeId = tag.hasUUID("CoupledNegative") ? tag.getUUID("CoupledNegative") : null;
+        this.homeStablingPos = null;
+        if (tag.contains("HomeStabling")) {
+            int[] values = tag.getIntArray("HomeStabling");
+            if (values.length == 3) {
+                this.homeStablingPos = new BlockPos(values[0], values[1], values[2]);
+            }
+        }
     }
 
     public void syncDriveData() {
@@ -558,6 +575,15 @@ public class ShinMineCartEntity extends AbstractMinecart {
 
     public void setStopMarkerDistance(double stopMarkerDistance) {
         this.stopMarkerDistance = stopMarkerDistance;
+    }
+
+    public BlockPos homeStablingPos() {
+        return this.homeStablingPos;
+    }
+
+    public void setHomeStablingPos(BlockPos homeStablingPos) {
+        // 呼び出し元留置を更新する
+        this.homeStablingPos = homeStablingPos;
     }
 
     public long consistHandledTick() {

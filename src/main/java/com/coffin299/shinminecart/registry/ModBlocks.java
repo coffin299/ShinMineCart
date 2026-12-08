@@ -20,6 +20,7 @@ public final class ModBlocks {
             () -> new ShinRailBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLUE)
                     .noCollission()
+                    .noOcclusion()
                     .strength(0.7F)
                     .sound(SoundType.METAL))
     );
@@ -29,6 +30,7 @@ public final class ModBlocks {
             () -> new ShinRailBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.GOLD)
                     .noCollission()
+                    .noOcclusion()
                     .strength(0.7F)
                     .sound(SoundType.METAL))
     );

@@ -29,6 +29,8 @@ public final class ServerConfig {
     public final ModConfigSpec.BooleanValue preventUnloadedChunkEntry;
     public final ModConfigSpec.BooleanValue stopMarkerEnabled;
     public final ModConfigSpec.DoubleValue stopMarkerLookAhead;
+    public final ModConfigSpec.BooleanValue autoReturnEnabled;
+    public final ModConfigSpec.IntValue autoReturnSeconds;
 
     private ServerConfig(ModConfigSpec.Builder builder) {
         builder.comment("ShinMineCart server-authoritative driving and physics").push("drive");
@@ -74,6 +76,15 @@ public final class ServerConfig {
         // 停車指標の先読み距離
         stopMarkerLookAhead = builder.comment("Look-ahead distance in blocks for the stop marker.")
                 .defineInRange("stopMarkerLookAhead", 128.0D, 8.0D, 512.0D);
+        builder.pop();
+
+        builder.push("call");
+        // 駅で未使用のまま放置したら自動帰還するか
+        autoReturnEnabled = builder.comment("Automatically return an unused station cart to stabling.")
+                .define("autoReturnEnabled", true);
+        // 自動帰還までの秒数
+        autoReturnSeconds = builder.comment("Seconds of unused idle on a station rail before auto-return.")
+                .defineInRange("autoReturnSeconds", 60, 5, 3600);
         builder.pop();
     }
 

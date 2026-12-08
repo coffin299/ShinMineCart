@@ -1,4 +1,7 @@
 {
   "parent": "minecraft:block/rail_flat",
-  "textures": { "rail": "shinminecart:block/rail/stabling_rail" }
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "rail": "shinminecart:block/rail/stabling_rail"
+  }
 }

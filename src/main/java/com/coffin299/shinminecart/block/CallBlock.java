@@ -77,8 +77,13 @@ public class CallBlock extends BaseEntityBlock {
             BlockHitResult hitResult
     ) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof CallBlockEntity callBlock) {
-            // 右クリックで呼び出しを開始する
-            callBlock.requestCall();
+            if (player.isSecondaryUseActive()) {
+                // スニーク右クリックで留置線へ帰還させる
+                callBlock.requestReturn();
+            } else {
+                // 通常右クリックで呼び出しを開始する
+                callBlock.requestCall();
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

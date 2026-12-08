@@ -1,4 +1,7 @@
 {
   "parent": "minecraft:block/template_rail_raised_ne",
-  "textures": { "rail": "shinminecart:block/rail/station_rail" }
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "rail": "shinminecart:block/rail/station_rail"
+  }
 }
