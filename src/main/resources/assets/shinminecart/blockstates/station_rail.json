@@ -1,0 +1,24 @@
+{
+  "variants": {
+    "shape=north_south,waterlogged=false": { "model": "shinminecart:block/rail/station_rail" },
+    "shape=east_west,waterlogged=false": { "model": "shinminecart:block/rail/station_rail", "y": 90 },
+    "shape=ascending_east,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_raised_ne", "y": 90 },
+    "shape=ascending_west,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_raised_sw", "y": 90 },
+    "shape=ascending_north,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_raised_ne" },
+    "shape=ascending_south,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_raised_sw" },
+    "shape=south_east,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_corner" },
+    "shape=south_west,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_corner", "y": 90 },
+    "shape=north_west,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_corner", "y": 180 },
+    "shape=north_east,waterlogged=false": { "model": "shinminecart:block/rail/station_rail_corner", "y": 270 },
+    "shape=north_south,waterlogged=true": { "model": "shinminecart:block/rail/station_rail" },
+    "shape=east_west,waterlogged=true": { "model": "shinminecart:block/rail/station_rail", "y": 90 },
+    "shape=ascending_east,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_raised_ne", "y": 90 },
+    "shape=ascending_west,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_raised_sw", "y": 90 },
+    "shape=ascending_north,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_raised_ne" },
+    "shape=ascending_south,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_raised_sw" },
+    "shape=south_east,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_corner" },
+    "shape=south_west,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_corner", "y": 90 },
+    "shape=north_west,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_corner", "y": 180 },
+    "shape=north_east,waterlogged=true": { "model": "shinminecart:block/rail/station_rail_corner", "y": 270 }
+  }
+}

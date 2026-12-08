@@ -77,6 +77,8 @@ public class ShinMineCartEntity extends AbstractMinecart {
     private Vec3 heading = new Vec3(0.0D, 0.0D, 1.0D);
     private int coastTicks;
     private int blockedTicks;
+    // 乗車直後にマスコン入力を無視する残り tick
+    private int masconInputLockTicks;
     // 未作動パワードレールまでの概算距離。無しは -1
     private double stopMarkerDistance = -1.0D;
     private UUID coupledPositiveId;
@@ -251,12 +253,30 @@ public class ShinMineCartEntity extends AbstractMinecart {
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
         if (!this.level().isClientSide && passenger instanceof Player) {
-            // 乗車直後は必ず手動マスコン 0 から始める
+            // 乗車直後は必ず手動マスコン 0。歩行中の W 残留入力も無効化する
             this.driveMode = DriveMode.MANUAL;
             this.masconNotch = 0;
             this.emergencyBrake = false;
+            this.masconInputLockTicks = 20;
             this.syncDriveData();
         }
+    }
+
+    /**
+     * 乗車ロックを進め、その間はマスコンを 0 に保つ。
+     */
+    public void tickMasconInputLock() {
+        if (this.masconInputLockTicks <= 0) {
+            return;
+        }
+        this.masconInputLockTicks--;
+        if (this.masconNotch != 0) {
+            this.masconNotch = 0;
+        }
+    }
+
+    public boolean masconInputLocked() {
+        return this.masconInputLockTicks > 0;
     }
 
     /**
@@ -307,8 +327,9 @@ public class ShinMineCartEntity extends AbstractMinecart {
         if (this.heading.lengthSqr() < 1.0E-6D) {
             this.heading = new Vec3(0.0D, 0.0D, 1.0D);
         }
-        this.driveMode = DriveMode.byId(tag.getInt("DriveMode"));
-        this.masconNotch = Mascon.clamp(tag.getInt("MasconNotch"));
+        // 欠落時は手動 0 を既定にする
+        this.driveMode = tag.contains("DriveMode") ? DriveMode.byId(tag.getInt("DriveMode")) : DriveMode.MANUAL;
+        this.masconNotch = tag.contains("MasconNotch") ? Mascon.clamp(tag.getInt("MasconNotch")) : 0;
         this.reverse = tag.getBoolean("Reverse");
         this.coupledPositiveId = tag.hasUUID("CoupledPositive") ? tag.getUUID("CoupledPositive") : null;
         this.coupledNegativeId = tag.hasUUID("CoupledNegative") ? tag.getUUID("CoupledNegative") : null;
@@ -431,6 +452,12 @@ public class ShinMineCartEntity extends AbstractMinecart {
      */
     public void adjustMasconNotch(int delta) {
         if (this.driveMode != DriveMode.MANUAL || !this.isVehicle() || this.emergencyBrake || !this.canOperateDrive()) {
+            return;
+        }
+        if (this.masconInputLocked()) {
+            // 乗車直後の残留入力は捨てて 0 を維持する
+            this.masconNotch = 0;
+            this.syncDriveData();
             return;
         }
         if (delta != 1 && delta != -1) {

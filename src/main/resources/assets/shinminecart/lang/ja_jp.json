@@ -1,6 +1,12 @@
 {
   "item.shinminecart.shin_minecart": "Shinトロッコ",
   "entity.shinminecart.shin_minecart": "Shinトロッコ",
+  "block.shinminecart.stabling_rail": "留置線レール",
+  "block.shinminecart.station_rail": "駅用レール",
+  "block.shinminecart.call_block": "呼び出しブロック",
+  "item.shinminecart.stabling_rail": "留置線レール",
+  "item.shinminecart.station_rail": "駅用レール",
+  "item.shinminecart.call_block": "呼び出しブロック",
   "itemGroup.shinminecart": "ShinMineCart",
   "hud.shinminecart.speed": "速度: %s",
   "hud.shinminecart.max_speed": "最大: %s",

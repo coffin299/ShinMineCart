@@ -2,17 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    }
+    "I": { "item": "minecraft:iron_ingot" },
+    "M": { "item": "minecraft:minecart" }
   },
   "pattern": [
-    "I I",
-    "IGI",
-    "III"
+    "III",
+    " M ",
+    "I I"
   ],
   "result": {
     "count": 1,

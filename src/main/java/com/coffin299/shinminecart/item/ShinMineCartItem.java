@@ -108,7 +108,10 @@ public class ShinMineCartItem extends Item {
         cart.xo = x;
         cart.yo = y;
         cart.zo = z;
+        // 生成時もマスコン 0・手動で確定する
         cart.resetForPlacement(null);
+        cart.setMasconNotch(0);
+        cart.setDriveMode(com.coffin299.shinminecart.physics.DriveMode.MANUAL);
         return cart;
     }
 }

@@ -4,6 +4,8 @@ import com.coffin299.shinminecart.config.ClientConfig;
 import com.coffin299.shinminecart.config.ServerConfig;
 import com.coffin299.shinminecart.item.ShinMineCartItem;
 import com.coffin299.shinminecart.network.ModPayloads;
+import com.coffin299.shinminecart.registry.ModBlockEntities;
+import com.coffin299.shinminecart.registry.ModBlocks;
 import com.coffin299.shinminecart.registry.ModCreativeTabs;
 import com.coffin299.shinminecart.registry.ModEntities;
 import com.coffin299.shinminecart.registry.ModItems;
@@ -28,6 +30,10 @@ public class ShinMineCart {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public ShinMineCart(IEventBus modEventBus, ModContainer modContainer) {
+        // ブロック登録
+        ModBlocks.BLOCKS.register(modEventBus);
+        // BlockEntity 登録
+        ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         // Entity 登録
         ModEntities.ENTITIES.register(modEventBus);
         // アイテム登録

@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/rail_curved",
+  "textures": { "rail": "shinminecart:block/rail/stabling_rail" }
+}

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,status=idle": { "model": "shinminecart:block/call_block/idle" },
+    "facing=south,status=idle": { "model": "shinminecart:block/call_block/idle", "y": 180 },
+    "facing=west,status=idle": { "model": "shinminecart:block/call_block/idle", "y": 270 },
+    "facing=east,status=idle": { "model": "shinminecart:block/call_block/idle", "y": 90 },
+    "facing=north,status=calling": { "model": "shinminecart:block/call_block/calling" },
+    "facing=south,status=calling": { "model": "shinminecart:block/call_block/calling", "y": 180 },
+    "facing=west,status=calling": { "model": "shinminecart:block/call_block/calling", "y": 270 },
+    "facing=east,status=calling": { "model": "shinminecart:block/call_block/calling", "y": 90 },
+    "facing=north,status=dispatch": { "model": "shinminecart:block/call_block/dispatch" },
+    "facing=south,status=dispatch": { "model": "shinminecart:block/call_block/dispatch", "y": 180 },
+    "facing=west,status=dispatch": { "model": "shinminecart:block/call_block/dispatch", "y": 270 },
+    "facing=east,status=dispatch": { "model": "shinminecart:block/call_block/dispatch", "y": 90 },
+    "facing=north,status=unavailable": { "model": "shinminecart:block/call_block/unavailable" },
+    "facing=south,status=unavailable": { "model": "shinminecart:block/call_block/unavailable", "y": 180 },
+    "facing=west,status=unavailable": { "model": "shinminecart:block/call_block/unavailable", "y": 270 },
+    "facing=east,status=unavailable": { "model": "shinminecart:block/call_block/unavailable", "y": 90 }
+  }
+}

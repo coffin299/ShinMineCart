@@ -21,7 +21,12 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.shinminecart"))
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
                     .icon(() -> ModItems.SHIN_MINECART.get().getDefaultInstance())
-                    .displayItems((parameters, output) -> output.accept(ModItems.SHIN_MINECART.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.SHIN_MINECART.get());
+                        output.accept(ModItems.STABLING_RAIL.get());
+                        output.accept(ModItems.STATION_RAIL.get());
+                        output.accept(ModItems.CALL_BLOCK.get());
+                    })
                     .build()
     );
 

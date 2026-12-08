@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "shinminecart:block/call_block/front_calling",
+    "north": "shinminecart:block/call_block/front_calling",
+    "south": "shinminecart:block/call_block/back",
+    "east": "shinminecart:block/call_block/side",
+    "west": "shinminecart:block/call_block/side",
+    "up": "shinminecart:block/call_block/top",
+    "down": "shinminecart:block/call_block/bottom"
+  }
+}

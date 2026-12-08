@@ -60,9 +60,14 @@ public final class CartPhysicsEngine {
         );
         boolean blocked = cart.blockedTicks() > 0;
         boolean occupied = CartCoupling.consistOccupied(cart);
+        // 乗車直後の残留マスコン入力を落とす
+        cart.tickMasconInputLock();
         // 中間車に乗っているだけなら加速減速できない
         DriveMode mode = cart.canOperateDrive() ? cart.driveMode() : DriveMode.MANUAL;
-        int notch = cart.canOperateDrive() ? cart.masconNotch() : 0;
+        int notch = cart.canOperateDrive() && !cart.masconInputLocked() ? cart.masconNotch() : 0;
+        if (cart.masconInputLocked()) {
+            cart.setMasconNotch(0);
+        }
         AutoDriveController.DriveCommand command = AutoDriveController.compute(
                 cart.driveSpeed(),
                 occupied,

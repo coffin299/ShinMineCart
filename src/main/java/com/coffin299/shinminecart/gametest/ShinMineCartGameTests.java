@@ -1,9 +1,11 @@
 package com.coffin299.shinminecart.gametest;
 
 import com.coffin299.shinminecart.ShinMineCart;
+import com.coffin299.shinminecart.block.CallService;
 import com.coffin299.shinminecart.entity.ShinMineCartEntity;
-import com.coffin299.shinminecart.registry.ModEntities;
 import com.coffin299.shinminecart.physics.RailPathAnalyzer;
+import com.coffin299.shinminecart.registry.ModBlocks;
+import com.coffin299.shinminecart.registry.ModEntities;
 import com.coffin299.shinminecart.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -29,6 +31,38 @@ public final class ShinMineCartGameTests {
     public static void registersItemAndEntity(GameTestHelper helper) {
         helper.assertTrue(ModItems.SHIN_MINECART.get() != null, "item missing");
         helper.assertTrue(ModEntities.SHIN_MINECART.get() != null, "entity type missing");
+        helper.assertTrue(ModBlocks.STABLING_RAIL.get() != null, "stabling rail missing");
+        helper.assertTrue(ModBlocks.STATION_RAIL.get() != null, "station rail missing");
+        helper.assertTrue(ModBlocks.CALL_BLOCK.get() != null, "call block missing");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void callBlockMovesCartFromStablingToStation(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 2, 1), ModBlocks.STABLING_RAIL.get());
+        helper.setBlock(new BlockPos(4, 1, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(4, 2, 1), ModBlocks.STATION_RAIL.get());
+        helper.setBlock(new BlockPos(3, 2, 1), ModBlocks.CALL_BLOCK.get());
+        BlockPos stabling = helper.absolutePos(new BlockPos(1, 2, 1));
+        BlockPos station = helper.absolutePos(new BlockPos(4, 2, 1));
+        BlockPos callPos = helper.absolutePos(new BlockPos(3, 2, 1));
+        ShinMineCartEntity cart = ShinMineCartEntity.create(
+                helper.getLevel(),
+                stabling.getX() + 0.5D,
+                stabling.getY() + 0.1D,
+                stabling.getZ() + 0.5D
+        );
+        helper.getLevel().addFreshEntity(cart);
+        helper.assertTrue(
+                CallService.callCartToStation(helper.getLevel(), callPos),
+                "call failed"
+        );
+        helper.assertTrue(
+                cart.distanceToSqr(station.getX() + 0.5D, cart.getY(), station.getZ() + 0.5D) < 1.0D,
+                "cart not on station, pos=" + cart.position()
+        );
+        helper.assertTrue(cart.masconNotch() == 0, "called cart notch not zero");
         helper.succeed();
     }
 
@@ -256,6 +290,10 @@ public final class ShinMineCartGameTests {
         helper.assertTrue(player.startRiding(cart), "player could not ride");
         helper.assertTrue(cart.masconNotch() == 0, "boarding did not reset mascon");
         helper.assertTrue(cart.driveMode() == com.coffin299.shinminecart.physics.DriveMode.MANUAL, "boarding did not force manual");
+        helper.assertTrue(cart.masconInputLocked(), "boarding lock missing");
+        // 乗車直後の残留入力は無視して 0 のまま
+        cart.adjustMasconNotch(1);
+        helper.assertTrue(cart.masconNotch() == 0, "locked mascon accepted input");
         helper.succeed();
     }
 

@@ -1,6 +1,12 @@
 {
   "item.shinminecart.shin_minecart": "Shin Minecart",
   "entity.shinminecart.shin_minecart": "Shin Minecart",
+  "block.shinminecart.stabling_rail": "Stabling Rail",
+  "block.shinminecart.station_rail": "Station Rail",
+  "block.shinminecart.call_block": "Calling Block",
+  "item.shinminecart.stabling_rail": "Stabling Rail",
+  "item.shinminecart.station_rail": "Station Rail",
+  "item.shinminecart.call_block": "Calling Block",
   "itemGroup.shinminecart": "ShinMineCart",
   "hud.shinminecart.speed": "Speed: %s",
   "hud.shinminecart.max_speed": "Max: %s",
